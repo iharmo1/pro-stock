@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% load static %}
+{% load humanize %}
+{% load app_filters %}
+
+{% block title %}Historique des Mouvements | MediCare Industries{% endblock %}
+{% block active_mouvements %}active{% endblock %}
+{% block show_mouvements %}show{% endblock %}
+
+{% block content %}
+<!-- Header & Actions -->
+<div class="row g-3 mb-4 align-items-center">
+    <div class="col-md-6">
+        <h4 class="mb-1 fw-bold">Journal des Mouvements</h4>
+        <p class="text-muted mb-0 fs-13">Traçabilité complète des flux de matières et produits.</p>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <div class="d-flex justify-content-md-end gap-2">
+            {% include 'components/view_toggle.html' with current_view='table' %}
+            {% include 'components/export_dropdown.html' %}
+            <a href="{% url 'mouvements:create' %}" class="btn btn-primary shadow-sm btn-sm px-3">
+                <i class="bi bi-plus-lg me-1"></i> Nouveau mouvement
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- KPI Summary -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="kpi-card shadow-sm border-0">
+            <div class="kpi-icon bg-primary-soft">
+                <i class="bi bi-arrow-left-right"></i>
+            </div>
+            <div>
+                <div class="kpi-value">{{ movements_count|default:mouvements.count }}</div>
+                <div class="kpi-label">Total Mouvements</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-card shadow-sm border-0">
+            <div class="kpi-icon bg-success-soft">
+                <i class="bi bi-box-arrow-in-down"></i>
+            </div>
+            <div>
+                <div class="kpi-value text-success">+{{ entree_count|default:"0" }}</div>
+                <div class="kpi-label">Entrées récentes</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-card shadow-sm border-0">
+            <div class="kpi-icon bg-danger-soft">
+                <i class="bi bi-box-arrow-up"></i>
+            </div>
+            <div>
+                <div class="kpi-value text-danger">-{{ sortie_count|default:"0" }}</div>
+                <div class="kpi-label">Sorties récentes</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-card shadow-sm border-0">
+            <div class="kpi-icon bg-warning-soft">
+                <i class="bi bi-sliders"></i>
+            </div>
+            <div>
+                <div class="kpi-value text-warning">{{ ajustement_count|default:"0" }}</div>
+                <div class="kpi-label">Ajustements</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Barre de filtres -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-3">
+        <form method="get" class="row g-3 align-items-end">
+            <input type="hidden" name="view" value="table">
+            <div class="col-md-2">
+                <label class="form-label small fw-bold text-muted text-uppercase mb-1" style="font-size: 10px;">Recherche</label>
+                <div class="input-group input-group-sm shadow-none">
+                    <span class="input-group-text bg-light border-0"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" name="q" class="form-control border-0 bg-light" placeholder="Article, lot, référence..." value="{{ request.GET.q }}">
+                </div>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold text-muted text-uppercase mb-1" style="font-size: 10px;">Type de Stock</label>
+                <select name="type_stock" class="form-select form-select-sm border-0 bg-light">
+                    <option value="">Tous</option>
+                    {% for val, label in types_stock %}
+                    <option value="{{ val }}" {% if request.GET.type_stock == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold text-muted text-uppercase mb-1" style="font-size: 10px;">Type Mouvement</label>
+                <select name="type" class="form-select form-select-sm border-0 bg-light">
+                    <option value="">Tous les types</option>
+                    {% for val, label in types_mvt %}
+                    <option value="{{ val }}" {% if request.GET.type == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold text-muted text-uppercase mb-1" style="font-size: 10px;">Date début</label>
+                <input type="date" name="date_debut" class="form-control form-control-sm border-0 bg-light" value="{{ request.GET.date_debut }}">
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small fw-bold text-muted text-uppercase mb-1" style="font-size: 10px;">Date fin</label>
+                <input type="date" name="date_fin" class="form-control form-control-sm border-0 bg-light" value="{{ request.GET.date_fin }}">
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-sm btn-primary w-100 shadow-sm">Filtrer</button>
+            </div>
+            <div class="col-md-auto">
+                <a href="?view=table" class="btn btn-sm btn-light border w-100">Réinitialiser les filtres</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Table Section -->
+<div class="panel shadow-sm border-0">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="bg-light">
+                <tr>
+                    <th class="ps-4 text-muted text-uppercase small py-3" style="font-size: 10px;">Date & Heure</th>
+                    <th class="text-muted text-uppercase small py-3" style="font-size: 10px;">Article & Type</th>
+                    <th class="text-center text-muted text-uppercase small py-3" style="font-size: 10px;">Mouvement</th>
+                    <th class="text-end text-muted text-uppercase small py-3" style="font-size: 10px;">Quantité</th>
+                    <th class="text-end text-muted text-uppercase small py-3" style="font-size: 10px;">Stock Après</th>
+                    <th class="text-center text-muted text-uppercase small py-3" style="font-size: 10px;">Lot / Traçabilité</th>
+                    <th class="text-muted text-uppercase small py-3" style="font-size: 10px;">Opérateur</th>
+                    <th class="pe-4 text-end text-muted text-uppercase small py-3" style="font-size: 10px;">Motif / Réf.</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for mvt in mouvements %}
+                <tr>
+                    <td class="ps-4">
+                        <div class="fw-bold fs-13 text-dark">{{ mvt.date_mouvement|date:"d/m/Y" }}</div>
+                        <small class="text-muted fs-11">{{ mvt.date_mouvement|date:"H:i" }}</small>
+                    </td>
+                    <td>
+                        <div class="fw-bold text-dark">
+                            {% if mvt.matiere %}{{ mvt.matiere.nom }}{% else %}{{ mvt.produit_fini.nom }}{% endif %}
+                        </div>
+                        <span class="badge {% if mvt.type_stock == 'MP' %}bg-primary-soft text-primary{% else %}bg-purple-soft text-purple{% endif %} fs-10" style="padding: 2px 8px; border-radius: 4px;">
+                            {{ mvt.get_type_stock_display }}
+                        </span>
+                    </td>
+                    <td class="text-center">
+                        {% if mvt.type_mouvement == 'ENTREE' %}
+                            <span class="badge bg-success-soft text-success rounded-pill px-3 py-2 border border-success border-opacity-10"><i class="bi bi-arrow-down-short me-1"></i> Entrée</span>
+                        {% elif mvt.type_mouvement == 'SORTIE' %}
+                            <span class="badge bg-danger-soft text-danger rounded-pill px-3 py-2 border border-danger border-opacity-10"><i class="bi bi-arrow-up-short me-1"></i> Sortie</span>
+                        {% elif mvt.type_mouvement == 'AJUSTEMENT' %}
+                            <span class="badge bg-warning-soft text-warning rounded-pill px-3 py-2 border border-warning border-opacity-10"><i class="bi bi-sliders me-1"></i> Ajustement</span>
+                        {% else %}
+                            <span class="badge bg-info-soft text-info rounded-pill px-3 py-2 border border-info border-opacity-10"><i class="bi bi-arrow-left-right me-1"></i> Transfert</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <span class="fw-bold fs-15 {% if mvt.type_mouvement == 'ENTREE' %}text-success{% elif mvt.type_mouvement == 'SORTIE' %}text-danger{% else %}text-dark{% endif %}">
+                            {% if mvt.type_mouvement == 'ENTREE' %}+{% elif mvt.type_mouvement == 'SORTIE' %}-{% endif %}
+                            {{ mvt.quantite|format_qty }}
+                        </span>
+                        <small class="text-muted fs-11 ms-1">{% if mvt.matiere %}{{ mvt.matiere.unite.symbole }}{% else %}{{ mvt.produit_fini.unite.symbole }}{% endif %}</small>
+                    </td>
+                    <td class="text-end">
+                        <div class="fw-bold text-dark">{{ mvt.quantite_apres|format_qty }}</div>
+                        <small class="text-muted fs-11">Avant: {{ mvt.quantite_avant|format_qty }}</small>
+                    </td>
+                    <td class="text-center">
+                        {% if mvt.numero_lot %}
+                        <span class="badge bg-white text-dark border fw-normal shadow-xs px-2 py-1"><i class="bi bi-tag-fill text-muted me-1"></i>{{ mvt.numero_lot }}</span>
+                        {% else %}<span class="text-muted opacity-50 small">—</span>{% endif %}
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <div class="avatar-xs bg-light rounded-circle me-2 d-flex align-items-center justify-content-center" style="width: 24px; height: 24px; font-size: 10px; font-weight: bold; color: #666;">
+                                {{ mvt.operateur.username|slice:":1"|upper }}
+                            </div>
+                            <span class="text-dark small fw-medium">{{ mvt.operateur.username|default:"—" }}</span>
+                        </div>
+                    </td>
+                    <td class="pe-4 text-end">
+                        <div class="d-flex flex-column align-items-end">
+                            {% if mvt.bon_commande %}
+                            <a href="{% url 'approvisionnement:commande-detail' mvt.bon_commande.pk %}" class="btn btn-xs btn-outline-primary py-0 px-2 fs-10 fw-bold mb-1">
+                                {{ mvt.bon_commande.reference }}
+                            </a>
+                            {% endif %}
+                            {% if mvt.motif %}
+                            <span class="small text-muted text-truncate" style="max-width: 150px;" title="{{ mvt.motif }}">{{ mvt.motif }}</span>
+                            {% elif not mvt.bon_commande %}
+                            <span class="text-muted opacity-50 small">—</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center py-5">
+                        <div class="py-4">
+                            <i class="bi bi-clock-history fs-1 text-muted opacity-25 d-block mb-3"></i>
+                            <p class="text-muted mb-0">Aucun mouvement enregistré pour le moment.</p>
+                            <a href="{% url 'mouvements:create' %}" class="btn btn-link btn-sm mt-2">Créer le premier mouvement</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if is_paginated %}
+    <div class="panel-footer py-3 border-top bg-light bg-opacity-50">
+        {% include "components/pagination.html" %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

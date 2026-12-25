@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Nouveau Mouvement | MediCare Industries{% endblock %}
+{% block active_mouvements %}active{% endblock %}
+{% block show_mouvements %}show{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10 col-xl-8">
+        <!-- Header -->
+        <div class="d-flex align-items-center justify-content-between mb-4">
+            <div>
+                <h4 class="mb-1 fw-bold">Enregistrer un Mouvement</h4>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="{% url 'mouvements:liste' %}">Mouvements</a></li>
+                        <li class="breadcrumb-item active">Nouveau</li>
+                    </ol>
+                </nav>
+            </div>
+            <a href="{% url 'mouvements:liste' %}" class="btn btn-white btn-sm shadow-sm border px-3">
+                <i class="bi bi-arrow-left me-1"></i> Retour à la liste
+            </a>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert {% if 'success' in message.tags %}alert-success-soft{% else %}alert-danger-soft{% endif %} border-0 shadow-sm mb-4 d-flex align-items-center p-3">
+                    <i class="bi {% if 'success' in message.tags %}bi-check-circle-fill{% else %}bi-exclamation-triangle-fill{% endif %} fs-4 me-3"></i>
+                    <div>{{ message }}</div>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="post" novalidate class="animate-up">
+            {% csrf_token %}
+
+            <!-- Sélection du Type de Flux -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <label class="w-100 cursor-pointer">
+                        <input type="radio" name="type_mouvement" value="ENTREE" class="d-none peer-check" {% if form.type_mouvement.value == "ENTREE" or not form.type_mouvement.value %}checked{% endif %}>
+                        <div class="card h-100 border-2 border-transparent transition-all peer-checked-primary hover-shadow">
+                            <div class="card-body p-3 text-center">
+                                <div class="avatar bg-success-soft text-success rounded-circle mx-auto mb-2 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px; font-size: 20px;">
+                                    <i class="bi bi-box-arrow-in-down"></i>
+                                </div>
+                                <h6 class="fw-bold mb-1">ENTRÉE</h6>
+                                <p class="small text-muted mb-0" style="font-size:11px;">Réception, retour</p>
+                            </div>
+                        </div>
+                    </label>
+                </div>
+                <div class="col-md-4">
+                    <label class="w-100 cursor-pointer">
+                        <input type="radio" name="type_mouvement" value="SORTIE" class="d-none peer-check" {% if form.type_mouvement.value == "SORTIE" %}checked{% endif %}>
+                        <div class="card h-100 border-2 border-transparent transition-all peer-checked-danger hover-shadow">
+                            <div class="card-body p-3 text-center">
+                                <div class="avatar bg-danger-soft text-danger rounded-circle mx-auto mb-2 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px; font-size: 20px;">
+                                    <i class="bi bi-box-arrow-up"></i>
+                                </div>
+                                <h6 class="fw-bold mb-1">SORTIE</h6>
+                                <p class="small text-muted mb-0" style="font-size:11px;">Expédition, perte</p>
+                            </div>
+                        </div>
+                    </label>
+                </div>
+                <div class="col-md-4">
+                    <label class="w-100 cursor-pointer">
+                        <input type="radio" name="type_mouvement" value="AJUSTEMENT" class="d-none peer-check" {% if form.type_mouvement.value == "AJUSTEMENT" %}checked{% endif %}>
+                        <div class="card h-100 border-2 border-transparent transition-all peer-checked-warning hover-shadow">
+                            <div class="card-body p-3 text-center">
+                                <div class="avatar bg-warning-soft text-warning rounded-circle mx-auto mb-2 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px; font-size: 20px;">
+                                    <i class="bi bi-sliders"></i>
+                                </div>
+                                <h6 class="fw-bold mb-1">AJUSTEMENT</h6>
+                                <p class="small text-muted mb-0" style="font-size:11px;">Correction d'inventaire</p>
+                            </div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Formulaire Principal -->
+            <div class="panel shadow-sm border-0 mb-4 overflow-hidden">
+                <div class="panel-header bg-light bg-opacity-50 border-bottom">
+                    <h6 class="panel-title fw-bold"><i class="bi bi-info-circle me-2 text-primary"></i>Informations du Mouvement</h6>
+                </div>
+                <div class="panel-body p-4">
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted text-uppercase mb-2">Type de Stock</label>
+                            <select name="type_stock" id="id_type_stock" class="form-select bg-light border-0 py-2">
+                                {% for val, label in form.type_stock.field.choices %}
+                                <option value="{{ val }}" {% if form.type_stock.value == val %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted text-uppercase mb-2">Référence Bon de Commande (Optionnel)</label>
+                            <select name="bon_commande" class="form-select bg-light border-0 py-2">
+                                <option value="">-- Aucun --</option>
+                                {% for val, label in form.bon_commande.field.choices %}{% if val %}<option value="{{ val }}" {% if form.bon_commande.value == val %}selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Matière / Produit -->
+                        <div class="col-md-12" id="div_matiere" {% if form.type_stock.value == "PF" %}style="display:none;"{% endif %}>
+                            <label class="form-label small fw-bold text-muted text-uppercase mb-2">Matière Première</label>
+                            <select name="matiere" class="form-select bg-light border-0 py-2 {% if form.matiere.errors %}is-invalid{% endif %}">
+                                <option value="">-- Choisir une matière --</option>
+                                {% for val, label in form.matiere.field.choices %}{% if val %}<option value="{{ val }}" {% if form.matiere.value|stringformat:"s" == val|stringformat:"s" %}selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}
+                            </select>
+                            {% if form.matiere.errors %}<div class="invalid-feedback">{{ form.matiere.errors|join:", " }}</div>{% endif %}
+                        </div>
+
+                        <div class="col-md-12" id="div_produit" {% if form.type_stock.value != "PF" %}style="display:none;"{% endif %}>
+                            <label class="form-label small fw-bold text-muted text-uppercase mb-2">Produit Fini</label>
+                            <select name="produit_fini" class="form-select bg-light border-0 py-2 {% if form.produit_fini.errors %}is-invalid{% endif %}">
+                                <option value="">-- Choisir un produit fini --</option>
+                                {% for val, label in form.produit_fini.field.choices %}{% if val %}<option value="{{ val }}" {% if form.produit_fini.value|stringformat:"s" == val|stringformat:"s" %}selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}
+                            </select>
+                            {% if form.produit_fini.errors %}<div class="invalid-feedback">{{ form.produit_fini.errors|join:", " }}</div>{% endif %}
+                        </div>
+
+                        <!-- Info Stock Actuel Dynamique -->
+                        <div class="col-md-12" id="div_stock_info" style="display:none;">
+                            <div class="alert alert-info py-2 px-3 mb-0 d-flex align-items-center">
+                                <i class="bi bi-info-circle-fill me-2"></i>
+                                <span>Stock actuel estimé : <strong id="stock_actuel_val">0</strong></span>
+                            </div>
+                        </div>
+
+                        <!-- Quantités -->
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold text-muted text-uppercase mb-2">Quantité</label>
+                            <div class="input-group">
+                                <input type="number" name="quantite" step="0.01" class="form-control bg-light border-0 py-2 {% if form.quantite.errors %}is-invalid{% endif %}" value="{{ form.quantite.value|default:'' }}" required>
+                                <span class="input-group-text bg-light border-0 text-muted small"><i class="bi bi-hash"></i></span>
+                            </div>
+                            <div class="form-text text-muted" id="qty_help_text" style="font-size: 10px;"></div>
+                            {% if form.quantite.errors %}<div class="invalid-feedback d-block">{{ form.quantite.errors|join:", " }}</div>{% endif %}
+                        </div>
+
+                        <!-- Les champs quantite_avant sont gérés en back-end -->
+                        
+                        <div class="col-md-8">
+                            <label class="form-label small fw-bold text-muted text-uppercase mb-2">Numéro de Lot</label>
+                            <input type="text" name="numero_lot" class="form-control bg-light border-0 py-2" value="{{ form.numero_lot.value|default:'' }}" placeholder="Ex: LOT2024-X">
+                        </div>
+
+                        <!-- Motif -->
+                        <div class="col-12">
+                            <label class="form-label small fw-bold text-muted text-uppercase mb-2">Motif / Commentaire</label>
+                            <textarea name="motif" rows="3" class="form-control bg-light border-0 py-2" placeholder="Précisez la raison de ce mouvement...">{{ form.motif.value|default:'' }}</textarea>
+                            {% if form.motif.errors %}<div class="invalid-feedback d-block">{{ form.motif.errors|join:", " }}</div>{% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="panel-footer bg-light bg-opacity-25 border-top p-4 d-flex justify-content-between align-items-center">
+                    <a href="{% url 'mouvements:liste' %}" class="btn btn-white px-4 border shadow-sm">Annuler</a>
+                    <button type="submit" class="btn btn-primary px-5 shadow-primary">
+                        <i class="bi bi-check-circle me-2"></i> Enregistrer le Mouvement
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .animate-up { animation: fadeInUp 0.5s ease-out both; }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .peer-check:checked + .peer-checked-primary { border-color: #0d6efd !important; background: #f0f7ff; box-shadow: 0 5px 15px rgba(13,110,253,0.1); }
+    .peer-check:checked + .peer-checked-danger { border-color: #dc3545 !important; background: #fff5f5; box-shadow: 0 5px 15px rgba(220,53,69,0.1); }
+    .peer-check:checked + .peer-checked-warning { border-color: #ffc107 !important; background: #fffdf5; box-shadow: 0 5px 15px rgba(255,193,7,0.1); }
+    .hover-shadow:hover { box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+    .shadow-primary { box-shadow: 0 4px 15px rgba(13,110,253,0.3); }
+    .btn-xs { padding: 2px 8px; font-size: 10px; }
+    .transition-all { transition: all 0.2s ease; }
+    .alert-success-soft { background: rgba(25, 135, 84, 0.08); color: #198754; }
+    .alert-danger-soft { background: rgba(220, 53, 69, 0.08); color: #dc3545; }
+    .bg-warning-soft { background: rgba(255, 193, 7, 0.1); }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const typeStock = document.getElementById('id_type_stock');
+        const divMatiere = document.getElementById('div_matiere');
+        const divProduit = document.getElementById('div_produit');
+        const divStockInfo = document.getElementById('div_stock_info');
+        const stockActuelVal = document.getElementById('stock_actuel_val');
+        const qtyHelpText = document.getElementById('qty_help_text');
+        
+        const matieresMap = {{ matieres_decimales_json|safe|default:"{}" }};
+        const produitsMap = {{ produits_decimales_json|safe|default:"{}" }};
+        const matieresStockMap = {{ matieres_stock_json|safe|default:"{}" }};
+        const produitsStockMap = {{ produits_stock_json|safe|default:"{}" }};
+        
+        const matiereSelect = document.querySelector('select[name="matiere"]');
+        const produitSelect = document.querySelector('select[name="produit_fini"]');
+        const qtyField = document.querySelector('input[name="quantite"]');
+        const radiosMouvement = document.querySelectorAll('input[name="type_mouvement"]');
+
+        function updateStepsAndStock() {
+            let allowDecimals = true;
+            let currentStock = null;
+            let currentId = null;
+            
+            if (typeStock.value === 'MP') {
+                currentId = matiereSelect.value;
+                if (currentId) {
+                    allowDecimals = matieresMap[currentId] !== false;
+                    currentStock = matieresStockMap[currentId];
+                }
+            } else {
+                currentId = produitSelect.value;
+                if (currentId) {
+                    allowDecimals = produitsMap[currentId] !== false;
+                    currentStock = produitsStockMap[currentId];
+                }
+            }
+            
+            const stepValue = allowDecimals ? "0.0001" : "1";
+            if (qtyField) qtyField.setAttribute('step', stepValue);
+            
+            if (currentId && currentStock !== undefined && currentStock !== null) {
+                divStockInfo.style.display = 'block';
+                stockActuelVal.textContent = currentStock;
+            } else {
+                divStockInfo.style.display = 'none';
+            }
+            updateHelpText();
+        }
+        
+        function updateHelpText() {
+            let typeMvt = '';
+            radiosMouvement.forEach(r => {
+                if(r.checked) typeMvt = r.value;
+            });
+            
+            if (typeMvt === 'AJUSTEMENT') {
+                qtyHelpText.innerHTML = "<span class='text-warning'><i class='bi bi-exclamation-triangle'></i> Pour un ajustement, saisissez le <b>nouveau stock réel</b> constaté.</span>";
+            } else {
+                qtyHelpText.innerHTML = "";
+            }
+        }
+
+        typeStock.addEventListener('change', function() {
+            if (this.value === 'MP') {
+                divMatiere.style.display = 'block';
+                divProduit.style.display = 'none';
+                produitSelect.value = '';
+            } else {
+                divMatiere.style.display = 'none';
+                divProduit.style.display = 'block';
+                matiereSelect.value = '';
+            }
+            updateStepsAndStock();
+        });
+        
+        radiosMouvement.forEach(r => r.addEventListener('change', updateHelpText));
+        if (matiereSelect) matiereSelect.addEventListener('change', updateStepsAndStock);
+        if (produitSelect) produitSelect.addEventListener('change', updateStepsAndStock);
+        
+        updateStepsAndStock();
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Plan 2D - Magasin{% endblock %}
+{% block active_magasin %}active{% endblock %}
+{% block show_magasin %}show{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/magasin_plan_editor.css' %}?v=5.1">
+{% endblock %}
+
+{% block content %}
+<div class="magasin-plan-editor" id="mpe-root">
+    <!-- Overlay de Chargement -->
+    <div id="mpe-loader" class="mpe-loading-overlay d-none">
+        <div class="text-center">
+            <div class="spinner-border text-primary mb-2" role="status"></div>
+            <div class="small fw-bold text-muted">Chargement du plan...</div>
+        </div>
+    </div>
+
+    <!-- Header / Top Bar -->
+    <div class="mpe-header">
+        <div class="d-flex align-items-center gap-3">
+            <h5 class="mb-0 fw-bold"><i class="bi bi-map me-2 text-primary"></i>Éditeur de Plan</h5>
+            <span id="unsaved-badge" class="mpe-badge-unsaved d-none">Modifications non enregistrées</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <div class="btn-group me-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-zoom-out" title="Zoom -"><i class="bi bi-dash-lg"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-zoom-reset" title="Zoom 100%">100%</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-zoom-in" title="Zoom +"><i class="bi bi-plus-lg"></i></button>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-fit" title="Ajuster à l'écran"><i class="bi bi-arrows-angle-expand"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-grid-toggle" title="Grille"><i class="bi bi-grid-3x3"></i></button>
+            <div class="vr mx-2"></div>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-undo" title="Annuler" disabled><i class="bi bi-arrow-90deg-left"></i></button>
+            <button type="button" class="btn btn-sm btn-primary px-3" id="btn-save">
+                <i class="bi bi-cloud-check me-2"></i>Enregistrer
+            </button>
+        </div>
+    </div>
+
+    <!-- Zone de Travail -->
+    <div class="mpe-container">
+        <!-- Barre d'outils Gauche -->
+        <div class="mpe-toolbar">
+            <button type="button" class="mpe-tool-btn active" data-mode="select" title="Sélection (V)">
+                <i class="bi bi-cursor-fill"></i>
+            </button>
+            <button type="button" class="mpe-tool-btn" data-mode="pan" title="Déplacer la vue (H / Espace)">
+                <i class="bi bi-hand-index-thumb"></i>
+            </button>
+            <hr class="w-75 my-1 opacity-10">
+            <button type="button" class="mpe-tool-btn" data-mode="add_zone" title="Tracer une Zone (Z)">
+                <i class="bi bi-square-half"></i>
+            </button>
+            <button type="button" class="mpe-tool-btn" data-mode="add_rayon" title="Placer un Rayon (R)">
+                <i class="bi bi-stack"></i>
+            </button>
+            <button type="button" class="mpe-tool-btn" data-mode="add_delim" title="Délimitation visuelle (D)">
+                <i class="bi bi-bounding-box-circles"></i>
+            </button>
+        </div>
+
+        <!-- Zone Canvas -->
+        <div class="mpe-canvas-wrapper" id="canvas-wrapper">
+            <div id="canvas-inner">
+                <canvas id="mc"></canvas>
+            </div>
+        </div>
+
+        <!-- Panneau Propriétés Droite -->
+        <div class="mpe-properties">
+            <div class="mpe-prop-header">
+                <h6 class="mb-0 fw-bold" id="prop-title">Propriétés</h6>
+            </div>
+            <div class="mpe-prop-body" id="sp-body">
+                <!-- Injecté par JS -->
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-info-circle mb-3 d-block fs-1 opacity-25"></i>
+                    <p class="small">Sélectionnez un élément sur le plan pour voir ses détails.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barre de Statut -->
+    <div class="mpe-status-bar">
+        <div id="status-text">Prêt</div>
+        <div id="status-coords" class="small opacity-50 font-monospace">X: 0, Y: 0</div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/magasin_plan_editor.js' %}?v=5.1"></script>
+{% endblock %}

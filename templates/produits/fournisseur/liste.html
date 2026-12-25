@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}Fournisseurs{% endblock %}
+{% block active_fournisseurs %}active{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Fournisseurs</li>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <h4 class="mb-1 fw-bold">Répertoire des Fournisseurs</h4>
+        <p class="text-muted mb-0 fs-13">Gérez vos partenaires et sources d'approvisionnement.</p>
+    </div>
+    <div class="col-auto d-flex align-items-center">
+        {% include 'components/view_toggle.html' with current_view='table' %}
+        {% include 'components/export_dropdown.html' %}
+        <a href="{% url 'produits:fournisseur-create' %}" class="btn btn-primary btn-sm ms-2">
+            <i class="bi bi-plus-lg me-1"></i>Nouveau fournisseur
+        </a>
+    </div>
+</div>
+
+<!-- Barre de filtres -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-3">
+        <form method="get" class="row g-2 align-items-end">
+            <input type="hidden" name="view" value="table">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold text-muted">Recherche</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" name="q" class="form-control border-start-0" placeholder="Nom, ville, pays..." value="{{ request.GET.q }}">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-muted">Statut</label>
+                <select name="statut" class="form-select form-select-sm">
+                    <option value="">Tous les statuts</option>
+                    {% for val, label in statut_choices %}
+                    <option value="{{ val }}" {% if request.GET.statut == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 ms-auto">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Filtrer</button>
+            </div>
+            <div class="col-md-2">
+                <a href="?view=table" class="btn btn-sm btn-light border w-100">Réinitialiser les filtres</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-header d-flex justify-content-between align-items-center">
+        <h5 class="panel-title mb-0">Fournisseurs ({{ page_obj.paginator.count }})</h5>
+    </div>
+    
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Nom / Raison Sociale</th>
+                    <th>Contact</th>
+                    <th>Email / Téléphone</th>
+                    <th>Localisation</th>
+                    <th class="text-center">Statut</th>
+                    <th class="text-center">Matières</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for f in fournisseurs %}
+                <tr>
+                    <td class="fw-bold">{{ f.nom }}</td>
+                    <td>{{ f.contact|default:"—" }}</td>
+                    <td>
+                        <div class="fs-13">{{ f.email|default:"—" }}</div>
+                        <small class="text-muted">{{ f.telephone|default:"—" }}</small>
+                    </td>
+                    <td>
+                        <div class="fs-13">{{ f.ville|default:"—" }}</div>
+                        <small class="text-muted">{{ f.pays }}</small>
+                    </td>
+                    <td class="text-center">
+                        {% if f.statut == 'ACTIF' %}
+                            <span class="badge bg-success-soft text-success rounded-pill px-3">Actif</span>
+                        {% elif f.statut == 'A_SURVEILLER' %}
+                            <span class="badge bg-warning-soft text-warning rounded-pill px-3">À surveiller</span>
+                        {% elif f.statut == 'BLOQUE' %}
+                            <span class="badge bg-danger-soft text-danger rounded-pill px-3">Bloqué</span>
+                        {% else %}
+                            <span class="badge bg-secondary-soft text-secondary rounded-pill px-3">Inactif</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        <a href="{% url 'produits:matiere-liste' %}?fournisseur={{ f.pk }}" class="badge bg-light text-dark border text-decoration-none">
+                            {{ f.matieres.count }}
+                        </a>
+                    </td>
+                    <td class="text-end">
+                        <div class="btn-group">
+                            <a href="{% url 'produits:fournisseur-update' f.pk %}" class="btn btn-sm btn-white border" title="Modifier">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-5 text-muted">
+                        <i class="bi bi-truck fs-1 d-block mb-3"></i>
+                        Aucun fournisseur ne correspond à vos critères.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    {% if is_paginated %}
+    <div class="panel-footer py-3">
+        {% include "components/pagination.html" %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

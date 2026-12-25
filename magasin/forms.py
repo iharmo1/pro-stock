@@ -67,6 +67,8 @@ class EmplacementForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # Laissé vide, le code est généré par Emplacement.save()
+        self.fields['code'].required = False
         for field in ['code', 'niveau', 'colonne', 'capacite_poids_max', 'capacite_volume_max']:
             self.fields[field].widget.attrs.update({'class': 'form-control'})
         self.helper = FormHelper()

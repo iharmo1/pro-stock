@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+{% block title %}Nouvelle matière — Informations{% endblock %}
+{% block active_produits %}active{% endblock %}
+{% block show_produits %}show{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'produits:matiere-liste' %}">Matières Premières</a></li>
+<li class="breadcrumb-item"><a href="{% url 'produits:matiere-choisir-methode' %}">Méthode</a></li>
+<li class="breadcrumb-item active">Informations</li>
+{% endblock %}
+
+{% block content %}
+
+<div class="mb-3">
+    <h4 class="mb-1 fw-bold">Nouvelle matière — Informations générales</h4>
+</div>
+
+{% include 'components/step_progress.html' %}
+
+{% if form.non_field_errors %}
+<div class="alert alert-danger">
+    {% for e in form.non_field_errors %}{{ e }}{% endfor %}
+</div>
+{% endif %}
+
+<form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="methode" value="{{ methode_choisie }}">
+
+    <!-- CARD 1 — Identification -->
+    <div class="card mb-3 shadow-sm border-0">
+        <div class="card-header fw-semibold bg-white border-bottom">
+            <i class="bi bi-tag me-2 text-muted"></i>Identification
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label" for="{{ form.reference.id_for_label }}">Référence <span class="text-danger">*</span></label>
+                    <input type="text" name="{{ form.reference.html_name }}"
+                           id="{{ form.reference.id_for_label }}"
+                           value="{{ form.reference.value|default:'' }}"
+                           class="form-control {% if form.reference.errors %}is-invalid{% endif %}"
+                           placeholder="EX-001">
+                    {% for e in form.reference.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-9">
+                    <label class="form-label" for="{{ form.nom.id_for_label }}">Nom <span class="text-danger">*</span></label>
+                    <input type="text" name="{{ form.nom.html_name }}"
+                           id="{{ form.nom.id_for_label }}"
+                           value="{{ form.nom.value|default:'' }}"
+                           class="form-control {% if form.nom.errors %}is-invalid{% endif %}"
+                           placeholder="Nom complet de la matière">
+                    {% for e in form.nom.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="{{ form.description.id_for_label }}">Description</label>
+                    <textarea name="{{ form.description.html_name }}"
+                              id="{{ form.description.id_for_label }}"
+                              rows="2"
+                              class="form-control {% if form.description.errors %}is-invalid{% endif %}"
+                              placeholder="Description optionnelle…">{{ form.description.value|default:'' }}</textarea>
+                    {% for e in form.description.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="{{ form.categorie.id_for_label }}">Catégorie <span class="text-danger">*</span></label>
+                    <select name="{{ form.categorie.html_name }}" id="{{ form.categorie.id_for_label }}"
+                            class="form-select {% if form.categorie.errors %}is-invalid{% endif %}">
+                        {% for val, label in form.categorie.field.choices %}
+                        <option value="{{ val }}" {% if form.categorie.value|stringformat:"s" == val|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {% for e in form.categorie.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="{{ form.unite.id_for_label }}">Unité de mesure <span class="text-danger">*</span></label>
+                    <select name="{{ form.unite.html_name }}" id="{{ form.unite.id_for_label }}"
+                            class="form-select {% if form.unite.errors %}is-invalid{% endif %}">
+                        {% for val, label in form.unite.field.choices %}
+                        <option value="{{ val }}" {% if form.unite.value|stringformat:"s" == val|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {% for e in form.unite.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="{{ form.zone_stockage.id_for_label }}">Zone de stockage</label>
+                    <select name="{{ form.zone_stockage.html_name }}" id="{{ form.zone_stockage.id_for_label }}"
+                            class="form-select {% if form.zone_stockage.errors %}is-invalid{% endif %}">
+                        {% for val, label in form.zone_stockage.field.choices %}
+                        <option value="{{ val }}" {% if form.zone_stockage.value|stringformat:"s" == val|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {% for e in form.zone_stockage.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CARD 2 — Stock & Pricing -->
+    <div class="card mb-3 shadow-sm border-0">
+        <div class="card-header fw-semibold bg-white border-bottom">
+            <i class="bi bi-boxes me-2 text-muted"></i>Stock & Pricing
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label" for="{{ form.stock_actuel.id_for_label }}">Stock actuel</label>
+                    <input type="number" name="{{ form.stock_actuel.html_name }}"
+                           id="{{ form.stock_actuel.id_for_label }}"
+                           value="{{ form.stock_actuel.value|default:'0' }}"
+                           class="form-control {% if form.stock_actuel.errors %}is-invalid{% endif %}"
+                           step="0.001" min="0">
+                    {% for e in form.stock_actuel.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="{{ form.stock_minimum.id_for_label }}">Stock minimum <span class="text-danger">*</span></label>
+                    <input type="number" name="{{ form.stock_minimum.html_name }}"
+                           id="{{ form.stock_minimum.id_for_label }}"
+                           value="{{ form.stock_minimum.value|default:'0' }}"
+                           class="form-control {% if form.stock_minimum.errors %}is-invalid{% endif %}"
+                           step="0.001" min="0">
+                    {% for e in form.stock_minimum.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="{{ form.stock_maximum.id_for_label }}">Stock maximum</label>
+                    <input type="number" name="{{ form.stock_maximum.html_name }}"
+                           id="{{ form.stock_maximum.id_for_label }}"
+                           value="{{ form.stock_maximum.value|default:'0' }}"
+                           class="form-control {% if form.stock_maximum.errors %}is-invalid{% endif %}"
+                           step="0.001" min="0">
+                    {% for e in form.stock_maximum.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="{{ form.stock_securite.id_for_label }}">Stock sécurité</label>
+                    <input type="number" name="{{ form.stock_securite.html_name }}"
+                           id="{{ form.stock_securite.id_for_label }}"
+                           value="{{ form.stock_securite.value|default:'0' }}"
+                           class="form-control {% if form.stock_securite.errors %}is-invalid{% endif %}"
+                           step="0.001" min="0">
+                    {% for e in form.stock_securite.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="{{ form.prix_unitaire.id_for_label }}">Prix unitaire (DH)</label>
+                    <input type="number" name="{{ form.prix_unitaire.html_name }}"
+                           id="{{ form.prix_unitaire.id_for_label }}"
+                           value="{{ form.prix_unitaire.value|default:'0' }}"
+                           class="form-control {% if form.prix_unitaire.errors %}is-invalid{% endif %}"
+                           step="0.01" min="0">
+                    {% for e in form.prix_unitaire.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="{{ form.fournisseur_principal.id_for_label }}">Fournisseur principal</label>
+                    <select name="{{ form.fournisseur_principal.html_name }}"
+                            id="{{ form.fournisseur_principal.id_for_label }}"
+                            class="form-select {% if form.fournisseur_principal.errors %}is-invalid{% endif %}">
+                        {% for val, label in form.fournisseur_principal.field.choices %}
+                        <option value="{{ val }}" {% if form.fournisseur_principal.value|stringformat:"s" == val|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {% for e in form.fournisseur_principal.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="{{ form.emplacement.id_for_label }}">Emplacement</label>
+                    <input type="text" name="{{ form.emplacement.html_name }}"
+                           id="{{ form.emplacement.id_for_label }}"
+                           value="{{ form.emplacement.value|default:'' }}"
+                           class="form-control {% if form.emplacement.errors %}is-invalid{% endif %}"
+                           placeholder="ex. Rayon A-3">
+                    {% for e in form.emplacement.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CARD 3 — Statut -->
+    <div class="card mb-4 shadow-sm border-0">
+        <div class="card-header fw-semibold bg-white border-bottom">
+            <i class="bi bi-toggle-on me-2 text-muted"></i>Statut
+        </div>
+        <div class="card-body">
+            <div class="form-check">
+                <input type="checkbox" name="{{ form.actif.html_name }}"
+                       id="{{ form.actif.id_for_label }}"
+                       class="form-check-input"
+                       {% if form.actif.value %}checked{% endif %}>
+                <label class="form-check-label" for="{{ form.actif.id_for_label }}">
+                    Matière active en gestion de stock
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="d-flex justify-content-between">
+        <div class="d-flex gap-2">
+            <a href="{% url 'produits:matiere-choisir-methode' %}?back=1" class="btn btn-secondary">
+                <i class="bi bi-arrow-left me-1"></i>Changer de méthode
+            </a>
+            <a href="{% url 'produits:matiere-create-cancel' %}" class="btn btn-outline-secondary">
+                Annuler
+            </a>
+        </div>
+        <button type="submit" class="btn btn-primary">
+            Étape suivante <i class="bi bi-arrow-right ms-1"></i>
+        </button>
+    </div>
+
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const unitsMap = {{ unites_json|default:"{}"|safe }};
+    const unitSelect = document.getElementById('{{ form.unite.id_for_label }}');
+    const qtyFields = [
+        '{{ form.stock_actuel.id_for_label }}',
+        '{{ form.stock_minimum.id_for_label }}',
+        '{{ form.stock_maximum.id_for_label }}',
+        '{{ form.stock_securite.id_for_label }}'
+    ];
+    
+    function updateSteps() {
+        const unitId = unitSelect.value;
+        const allowDecimals = unitId ? unitsMap[unitId] : true;
+        const stepValue = allowDecimals ? "0.0001" : "1";
+        
+        qtyFields.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.setAttribute('step', stepValue);
+        });
+    }
+    
+    if (unitSelect) {
+        unitSelect.addEventListener('change', updateSteps);
+        updateSteps(); // Initial call
+    }
+});
+</script>
+{% endblock %}

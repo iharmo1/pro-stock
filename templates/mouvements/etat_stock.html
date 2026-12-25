@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+{% load static %}
+{% load humanize %}
+{% load app_filters %}
+
+{% block title %}État du Stock | MediCare Industries{% endblock %}
+{% block active_mouvements %}active{% endblock %}
+{% block show_mouvements %}show{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="card border-0 shadow-sm overflow-hidden mb-4" style="background: linear-gradient(135deg, #1a1f2e 0%, #2d3548 100%); border-radius: 12px;">
+    <div class="card-body p-4 position-relative">
+        <div class="row align-items-center position-relative" style="z-index: 2;">
+            <div class="col-md-8">
+                <h3 class="text-white fw-bold mb-1">📦 État Global du Stock</h3>
+                <p class="text-white text-opacity-75 mb-0">Mise à jour en temps réel — {{ date|date:"d/m/Y à H:i" }}</p>
+            </div>
+            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                {% include 'components/export_dropdown.html' %}
+            </div>
+        </div>
+        <!-- Décoration -->
+        <div class="position-absolute top-0 end-0 p-4 opacity-10">
+            <i class="bi bi-box-seam" style="font-size: 80px; color: #fff;"></i>
+        </div>
+    </div>
+</div>
+
+<!-- KPIs -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="kpi-card-v2 shadow-sm border-0">
+            <div class="kpi-header">
+                <span class="kpi-title">Total Matières</span>
+                <i class="bi bi-layers text-primary"></i>
+            </div>
+            <div class="kpi-main">
+                <span class="kpi-value-lg">{{ stock_data|length }}</span>
+                <span class="kpi-subtitle">Matières actives</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-card-v2 shadow-sm border-0">
+            <div class="kpi-header">
+                <span class="kpi-title">Stock Normal</span>
+                <i class="bi bi-check-circle text-success"></i>
+            </div>
+            <div class="kpi-main">
+                <span class="kpi-value-lg text-success">{{ stock_data|length|add:"-"|add:nb_alertes }}</span>
+                <span class="kpi-subtitle">Hors alertes</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-card-v2 shadow-sm border-0">
+            <div class="kpi-header">
+                <span class="kpi-title">Alertes Actives</span>
+                <i class="bi bi-exclamation-triangle text-warning"></i>
+            </div>
+            <div class="kpi-main">
+                <span class="kpi-value-lg text-warning">{{ nb_alertes }}</span>
+                <span class="kpi-subtitle">Besoin réappro</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="kpi-card-v2 shadow-sm border-0">
+            <div class="kpi-header">
+                <span class="kpi-title">Ruptures</span>
+                <i class="bi bi-x-circle text-danger"></i>
+            </div>
+            <div class="kpi-main">
+                <span class="kpi-value-lg text-danger">
+                    {% with count=0 %}
+                        {% for item in stock_data %}{% if item.statut == "rupture" %}{% with count=count|add:1 %}{% endwith %}{% endif %}{% endfor %}
+                        {{ count|default:0 }}
+                    {% endwith %}
+                </span>
+                <span class="kpi-subtitle">Stock épuisé</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Alertes Banner -->
+{% if alertes %}
+<div class="alert alert-danger-soft border-0 shadow-sm d-flex align-items-center p-3 mb-4" style="border-radius: 12px;">
+    <div class="flex-shrink-0 me-3">
+        <div class="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+            <i class="bi bi-bell-fill"></i>
+        </div>
+    </div>
+    <div class="flex-grow-1">
+        <div class="fw-bold mb-1">{{ nb_alertes }} article{{ nb_alertes|pluralize }} en alerte ou rupture</div>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+            {% for alerte in alertes %}
+            <span class="badge {% if alerte.niveau == 'rupture' %}bg-danger{% else %}bg-warning text-dark{% endif %} px-3 py-2" style="font-size: 11px;">
+                {{ alerte.matiere.nom }} ({{ alerte.stock|format_qty }})
+            </span>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-success-soft border-0 shadow-sm d-flex align-items-center p-3 mb-4" style="border-radius: 12px;">
+    <div class="flex-shrink-0 me-3 text-success fs-3">
+        <i class="bi bi-check-circle-fill"></i>
+    </div>
+    <div>
+        <div class="fw-bold">Tous les stocks sont optimaux</div>
+        <div class="small">Aucune rupture ou alerte critique détectée.</div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Toggle & Filtres -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="btn-group p-1 bg-white shadow-sm rounded-pill">
+        <button class="btn btn-sm px-4 rounded-pill active-toggle" id="btn-grid" onclick="toggleView('grid')">
+            <i class="bi bi-grid-3x3-gap me-1"></i> Cartes
+        </button>
+        <button class="btn btn-sm px-4 rounded-pill" id="btn-table" onclick="toggleView('table')">
+            <i class="bi bi-list-task me-1"></i> Tableau
+        </button>
+    </div>
+    <div class="search-box">
+        <form method="get" class="input-group input-group-sm">
+            <input type="text" name="q" class="form-control border-0 shadow-sm px-3" placeholder="Filtrer les matières..." value="{{ request.GET.q }}">
+            <button class="btn btn-white border-0 shadow-sm" type="submit"><i class="bi bi-search"></i></button>
+        </form>
+    </div>
+</div>
+
+<!-- Vue Cartes -->
+<div id="grid-view" class="row g-4 animate-up">
+    {% for item in stock_data %}
+    <div class="col-md-4 col-lg-3">
+        <div class="card h-100 border-0 shadow-sm hover-up position-relative overflow-hidden">
+            <!-- Indicateur de bordure haute selon statut -->
+            <div class="position-absolute top-0 start-0 end-0" style="height: 4px; background: {% if item.statut == 'ok' %}#198754{% elif item.statut == 'critique' %}#ffc107{% else %}#dc3545{% endif %};"></div>
+            
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-start mb-3 mt-1">
+                    <div>
+                        <h6 class="fw-bold mb-0 text-dark">{{ item.matiere.nom }}</h6>
+                        <small class="text-muted">{{ item.matiere.reference }}</small>
+                    </div>
+                    <span class="badge {% if item.statut == 'ok' %}bg-success-soft text-success{% elif item.statut == 'critique' %}bg-warning-soft text-warning{% else %}bg-danger-soft text-danger{% endif %} fs-10 px-2">
+                        {% if item.statut == 'ok' %}NORMAL{% elif item.statut == 'critique' %}ALERTE{% else %}RUPTURE{% endif %}
+                    </span>
+                </div>
+                
+                <div class="text-center py-3">
+                    <div class="display-6 fw-bold mb-0 {% if item.statut == 'ok' %}text-success{% elif item.statut == 'critique' %}text-warning{% else %}text-danger{% endif %}">
+                        {{ item.stock_actuel|format_qty }}
+                    </div>
+                    <small class="text-muted fw-bold text-uppercase" style="font-size: 10px;">{{ item.matiere.unite.symbole|default:"UNITÉS" }}</small>
+                </div>
+
+                <div class="mt-2">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="text-muted">Capacité</span>
+                        <span class="fw-bold">{{ item.pourcentage }}%</span>
+                    </div>
+                    <div class="progress shadow-none" style="height: 6px;">
+                        <div class="progress-bar {% if item.statut == 'ok' %}bg-success{% elif item.statut == 'critique' %}bg-warning{% else %}bg-danger{% endif %}" 
+                             role="progressbar" style="width: {{ item.pourcentage }}%"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-light bg-opacity-50 border-0 p-3 d-flex justify-content-between">
+                <div class="small text-muted"><i class="bi bi-arrow-down-short"></i> Min: {{ item.matiere.stock_minimum|format_qty }}</div>
+                <div class="small text-muted"><i class="bi bi-arrow-up-short"></i> Max: {{ item.matiere.stock_maximum|format_qty }}</div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12 text-center py-5">
+        <img src="{% static 'img/empty.svg' %}" alt="" style="width: 150px; opacity: 0.3;">
+        <p class="text-muted mt-3">Aucune matière trouvée.</p>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Vue Tableau (Cachée par défaut) -->
+<div id="table-view" class="d-none animate-up">
+    <div class="panel border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4">Article</th>
+                        <th class="text-end">Stock Actuel</th>
+                        <th class="text-end">Min / Max</th>
+                        <th class="text-center">Taux Remplissage</th>
+                        <th class="text-center">Statut</th>
+                        <th class="pe-4 text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in stock_data %}
+                    <tr>
+                        <td class="ps-4">
+                            <div class="fw-bold text-dark">{{ item.matiere.nom }}</div>
+                            <small class="text-muted">{{ item.matiere.reference }}</small>
+                        </td>
+                        <td class="text-end">
+                            <div class="fw-bold fs-16 {% if item.statut == 'ok' %}text-success{% elif item.statut == 'critique' %}text-warning{% else %}text-danger{% endif %}">
+                                {{ item.stock_actuel|format_qty }}
+                            </div>
+                            <small class="text-muted">{{ item.matiere.unite.symbole }}</small>
+                        </td>
+                        <td class="text-end text-muted small">
+                            {{ item.matiere.stock_minimum|format_qty }} / {{ item.matiere.stock_maximum|format_qty }}
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2" style="min-width: 120px;">
+                                <div class="progress flex-grow-1 shadow-none" style="height: 6px;">
+                                    <div class="progress-bar {% if item.statut == 'ok' %}bg-success{% elif item.statut == 'critique' %}bg-warning{% else %}bg-danger{% endif %}" 
+                                         style="width: {{ item.pourcentage }}%"></div>
+                                </div>
+                                <small class="fw-bold">{{ item.pourcentage }}%</small>
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge {% if item.statut == 'ok' %}bg-success-soft text-success{% elif item.statut == 'critique' %}bg-warning-soft text-warning{% else %}bg-danger-soft text-danger{% endif %} rounded-pill px-3">
+                                {% if item.statut == 'ok' %}Normal{% elif item.statut == 'critique' %}Alerte{% else %}Rupture{% endif %}
+                            </span>
+                        </td>
+                        <td class="pe-4 text-end">
+                            <a href="{% url 'mouvements:create' %}" class="btn btn-sm btn-light border shadow-sm text-primary" title="Nouveau mouvement">
+                                <i class="bi bi-arrow-left-right"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .animate-up { animation: fadeInUp 0.5s ease-out both; }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .hover-up { transition: all 0.3s ease; }
+    .hover-up:hover { transform: translateY(-5px); }
+    .bg-primary-soft { background: rgba(13, 110, 253, 0.1); color: #0d6efd; }
+    .bg-success-soft { background: rgba(25, 135, 84, 0.1); color: #198754; }
+    .bg-warning-soft { background: rgba(255, 193, 7, 0.1); color: #ffc107; }
+    .bg-danger-soft { background: rgba(220, 53, 69, 0.1); color: #dc3545; }
+    .active-toggle { background: #1a1f2e !important; color: #fff !important; }
+</style>
+
+<script>
+function toggleView(view) {
+    const grid = document.getElementById('grid-view');
+    const table = document.getElementById('table-view');
+    const btnGrid = document.getElementById('btn-grid');
+    const btnTable = document.getElementById('btn-table');
+
+    if (view === 'grid') {
+        grid.classList.remove('d-none');
+        table.classList.add('d-none');
+        btnGrid.classList.add('active-toggle');
+        btnTable.classList.remove('active-toggle');
+    } else {
+        grid.classList.add('d-none');
+        table.classList.remove('d-none');
+        btnGrid.classList.remove('active-toggle');
+        btnTable.classList.add('active-toggle');
+    }
+}
+</script>
+
+{% endblock %}

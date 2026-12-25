@@ -21,6 +21,7 @@ crispy-bootstrap5==0.7
 
 # Génération de PDF
 reportlab==4.1.0
+xhtml2pdf==0.2.17
 
 # Tâches asynchrones
 celery==5.4.0

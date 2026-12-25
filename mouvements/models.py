@@ -1,6 +1,7 @@
 """
 mouvements/models.py
-MediCare Industries — Modèle : MouvementStock
+MediCare Industries — Modèle : 
+MouvementStock
 """
 
 from django.db import models
@@ -16,15 +17,34 @@ class MouvementStock(models.Model):
     """
 
     class TypeMouvement(models.TextChoices):
-        ENTREE = "ENTREE", _("Entrée")
-        SORTIE = "SORTIE", _("Sortie")
+        ENTREE      = "ENTREE",      _("Entrée")
+        SORTIE      = "SORTIE",      _("Sortie")
+        AJUSTEMENT  = "AJUSTEMENT",  _("Ajustement")
+        TRANSFERT   = "TRANSFERT",   _("Transfert")
 
-    # --- Matière concernée ---
+    # --- Article concerné : matière première OU produit fini ---
     matiere = models.ForeignKey(
         "produits.MatierePremiere",
         on_delete=models.PROTECT,
         related_name="mouvements",
         verbose_name=_("Matière première"),
+        null=True, blank=True,
+    )
+    produit_fini = models.ForeignKey(
+        "produits.ProduitFini",
+        on_delete=models.PROTECT,
+        related_name="mouvements",
+        verbose_name=_("Produit fini"),
+        null=True, blank=True,
+    )
+    # Type de stock pour filtrage rapide
+    TYPE_STOCK_CHOICES = [
+        ("MP", _("Matière première")),
+        ("PF", _("Produit fini")),
+    ]
+    type_stock = models.CharField(
+        _("Type de stock"), max_length=2,
+        choices=TYPE_STOCK_CHOICES, default="MP"
     )
 
     # --- Type & quantités ---
@@ -32,7 +52,7 @@ class MouvementStock(models.Model):
         _("Type de mouvement"), max_length=10,
         choices=TypeMouvement.choices
     )
-    quantite        = models.DecimalField(
+    quantite = models.DecimalField(
         _("Quantité mouvementée"), max_digits=14, decimal_places=4,
         validators=[MinValueValidator(0)]
     )
@@ -74,18 +94,72 @@ class MouvementStock(models.Model):
         ordering            = ["-date_mouvement"]
         indexes = [
             models.Index(fields=["matiere", "date_mouvement"]),
+            models.Index(fields=["produit_fini", "date_mouvement"]),
             models.Index(fields=["type_mouvement"]),
+            models.Index(fields=["type_stock"]),
             models.Index(fields=["numero_lot"]),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                check=(
+                    models.Q(matiere__isnull=False, produit_fini__isnull=True) |
+                    models.Q(matiere__isnull=True,  produit_fini__isnull=False)
+                ),
+                name="mouvementstock_matiere_ou_produit_fini",
+            )
         ]
 
     def __str__(self):
         signe = "+" if self.type_mouvement == self.TypeMouvement.ENTREE else "-"
-        return f"{self.date_mouvement:%d/%m/%Y %H:%M} | {self.matiere} | {signe}{self.quantite}"
+        article = self.matiere or self.produit_fini
+        return f"{self.date_mouvement:%d/%m/%Y %H:%M} | {article} | {signe}{self.quantite}"
 
-    # --- Calcul automatique de quantite_apres avant sauvegarde ---
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if not self.matiere and not self.produit_fini:
+            raise ValidationError(_("Un mouvement doit concerner une matière première ou un produit fini."))
+        if self.matiere and self.produit_fini:
+            raise ValidationError(_("Un mouvement ne peut concerner qu'un seul type d'article."))
+        # Auto-remplissage type_stock
+        if self.matiere:
+            self.type_stock = "MP"
+        elif self.produit_fini:
+            self.type_stock = "PF"
+
     def save(self, *args, **kwargs):
-        if self.type_mouvement == self.TypeMouvement.ENTREE:
-            self.quantite_apres = self.quantite_avant + self.quantite
-        else:
-            self.quantite_apres = self.quantite_avant - self.quantite
-        super().save(*args, **kwargs)
+        """
+        Garantit que le stock de l'article est mis à jour atomiquement
+        lors de la création d'un nouveau mouvement.
+        """
+        from django.core.exceptions import ValidationError
+        from django.db import transaction
+
+        # Le stock n'est mis à jour que pour les nouveaux mouvements
+        article = self.matiere or self.produit_fini
+        if self.pk is not None or article is None:
+            return super().save(*args, **kwargs)
+
+        # Stock et mouvement sont enregistrés ensemble ou pas du tout. La ligne est
+        # verrouillée pour que deux saisies simultanées ne s'écrasent pas.
+        with transaction.atomic():
+            verrouille = type(article).objects.select_for_update().get(pk=article.pk)
+            self.quantite_avant = verrouille.stock_actuel
+
+            if self.type_mouvement == self.TypeMouvement.ENTREE:
+                self.quantite_apres = self.quantite_avant + self.quantite
+            elif self.type_mouvement == self.TypeMouvement.AJUSTEMENT:
+                # AJUSTEMENT : la quantité saisie devient le nouveau stock
+                self.quantite_apres = self.quantite
+            else:
+                # SORTIE, et TRANSFERT considéré comme une sortie du stock source
+                self.quantite_apres = self.quantite_avant - self.quantite
+
+            if self.quantite_apres < 0:
+                raise ValidationError(
+                    f"Stock insuffisant. Stock actuel : {self.quantite_avant}."
+                )
+
+            verrouille.stock_actuel = self.quantite_apres
+            verrouille.save(update_fields=['stock_actuel'])
+            article.stock_actuel = self.quantite_apres
+            super().save(*args, **kwargs)

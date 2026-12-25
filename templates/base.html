@@ -1,11 +1,11 @@
-{% load static %}
+{% load static i18n %}
 <!DOCTYPE html>
 <html lang="fr" data-bs-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="StockPro — Gestion de stock pharmaceutique — MediCare Industries Meknès">
-    <title>{% block title %}StockPro{% endblock %} | MediCare Industries</title>
+    <meta name="description" content="MediCare Industries — Gestion de stock pharmaceutique">
+    <title>{% block title %}MediCare Industries{% endblock %} | MediCare Industries</title>
 
     <!-- Bootstrap 5.3 -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
@@ -31,8 +31,7 @@
             <i class="bi bi-capsule-pill"></i>
         </div>
         <div class="brand-text">
-            <span class="brand-name">StockPro</span>
-            <span class="brand-subtitle">MediCare Industries</span>
+            <span class="brand-name">MediCare Industries</span>
         </div>
     </div>
 
@@ -43,7 +42,8 @@
             <li class="nav-section-title">Principal</li>
 
             <li class="nav-item">
-                <a href="{% url 'dashboard:index' %}" class="nav-link {% block active_dashboard %}{% endblock %}" id="nav-dashboard">
+                <a href="{% url 'dashboard:index' %}" class="nav-link {% block active_dashboard %}{% endblock %}" id="nav-dashboard"
+                   data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="Tableau de bord">
                     <i class="bi bi-speedometer2"></i>
                     <span>Tableau de bord</span>
                 </a>
@@ -51,35 +51,59 @@
 
             <li class="nav-section-title">Gestion du stock</li>
 
-            <li class="nav-item">
-                <a href="{% url 'produits:matiere-liste' %}" class="nav-link {% block active_produits %}{% endblock %}" id="nav-produits">
+            <!-- Matières Premières (sous-menu) -->
+            <li class="nav-item nav-collapsible">
+                <a href="#submenu-produits" data-bs-toggle="collapse" class="nav-link {% block active_produits %}{% endblock %}" id="nav-produits"
+                   data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="Matières Premières">
                     <i class="bi bi-box-seam"></i>
                     <span>Matières Premières</span>
                     {% if nb_alertes_stock > 0 %}
                     <span class="badge bg-warning ms-auto">{{ nb_alertes_stock }}</span>
                     {% endif %}
+                    <i class="bi bi-chevron-down ms-auto submenu-arrow"></i>
+                </a>
+                <ul class="collapse submenu {% block show_produits %}{% endblock %}" id="submenu-produits">
+                    <li><a href="{% url 'produits:matiere-liste' %}" class="nav-link">
+                        <i class="bi bi-list-ul"></i> Liste
+                    </a></li>
+                    <li><a href="{% url 'produits:unite-liste' %}" class="nav-link">
+                        <i class="bi bi-rulers"></i> Unités de mesure
+                    </a></li>
+                </ul>
+            </li>
+
+            <!-- Produits Finis -->
+            <li class="nav-item">
+                <a href="{% url 'produits:produit-fini-liste' %}" class="nav-link {% block active_produits_finis %}{% endblock %}" id="nav-produits-finis"
+                   data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="Produits Finis">
+                    <i class="bi bi-box-seam-fill"></i>
+                    <span>Produits Finis</span>
                 </a>
             </li>
 
+            <!-- Fournisseurs -->
             <li class="nav-item">
-                <a href="{% url 'produits:fournisseur-liste' %}" class="nav-link {% block active_fournisseurs %}{% endblock %}" id="nav-fournisseurs">
+                <a href="{% url 'produits:fournisseur-liste' %}" class="nav-link {% block active_fournisseurs %}{% endblock %}" id="nav-fournisseurs"
+                   data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="Fournisseurs">
                     <i class="bi bi-truck"></i>
                     <span>Fournisseurs</span>
                 </a>
             </li>
 
+            <!-- Mouvements (sous-menu) -->
             <li class="nav-item nav-collapsible">
-                <a href="#submenu-mouvements" data-bs-toggle="collapse" class="nav-link {% block active_mouvements %}{% endblock %}" id="nav-mouvements">
+                <a href="#submenu-mouvements" data-bs-toggle="collapse" class="nav-link {% block active_mouvements %}{% endblock %}" id="nav-mouvements"
+                   data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="Mouvements">
                     <i class="bi bi-arrow-left-right"></i>
                     <span>Mouvements</span>
                     <i class="bi bi-chevron-down ms-auto submenu-arrow"></i>
                 </a>
                 <ul class="collapse submenu {% block show_mouvements %}{% endblock %}" id="submenu-mouvements">
-                    <li><a href="{% url 'mouvements:entree-liste' %}" class="nav-link">
-                        <i class="bi bi-box-arrow-in-right"></i> Entrées
+                    <li><a href="{% url 'mouvements:etat-stock' %}" class="nav-link">
+                        <i class="bi bi-activity"></i> État du stock
                     </a></li>
-                    <li><a href="{% url 'mouvements:sortie-liste' %}" class="nav-link">
-                        <i class="bi bi-box-arrow-right"></i> Sorties
+                    <li><a href="{% url 'mouvements:create' %}" class="nav-link">
+                        <i class="bi bi-plus-circle"></i> Nouveau mouvement
                     </a></li>
                     <li><a href="{% url 'mouvements:liste' %}" class="nav-link">
                         <i class="bi bi-clock-history"></i> Historique
@@ -89,28 +113,24 @@
 
             <li class="nav-section-title">Approvisionnement</li>
 
+            <!-- Approvisionnement (sous-menu) -->
             <li class="nav-item nav-collapsible">
-                <a href="#submenu-appro" data-bs-toggle="collapse" class="nav-link {% block active_appro %}{% endblock %}" id="nav-appro">
+                <a href="#submenu-appro" data-bs-toggle="collapse" class="nav-link {% block active_appro %}{% endblock %}" id="nav-appro"
+                   data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="Approvisionnement">
                     <i class="bi bi-cart-check"></i>
                     <span>Approvisionnement</span>
                     <i class="bi bi-chevron-down ms-auto submenu-arrow"></i>
                 </a>
                 <ul class="collapse submenu {% block show_appro %}{% endblock %}" id="submenu-appro">
+                    <li><a href="{% url 'approvisionnement:dashboard' %}" class="nav-link">
+                        <i class="bi bi-speedometer2"></i> Dashboard
+                    </a></li>
+
+                    <li><a href="{% url 'approvisionnement:commandes-a-valider' %}" class="nav-link">
+                        <i class="bi bi-calendar-check"></i> Commandes à valider
+                    </a></li>
                     <li><a href="{% url 'approvisionnement:commande-liste' %}" class="nav-link">
-                        <i class="bi bi-file-earmark-text"></i> Commandes
-                    </a></li>
-                    <li class="submenu-section">Méthodes</li>
-                    <li><a href="{% url 'approvisionnement:reappro-fixe' %}" class="nav-link">
-                        <i class="bi bi-calendar-check"></i> Réappro Fixe
-                    </a></li>
-                    <li><a href="{% url 'approvisionnement:point-commande' %}" class="nav-link">
-                        <i class="bi bi-graph-down-arrow"></i> Point de commande
-                    </a></li>
-                    <li><a href="{% url 'approvisionnement:recompletement' %}" class="nav-link">
-                        <i class="bi bi-arrow-repeat"></i> Récompletement
-                    </a></li>
-                    <li><a href="{% url 'approvisionnement:mrp-liste' %}" class="nav-link">
-                        <i class="bi bi-diagram-3"></i> Plan MRP
+                        <i class="bi bi-file-earmark-text"></i> Bons de commande
                     </a></li>
                 </ul>
             </li>
@@ -118,22 +138,19 @@
             <li class="nav-section-title">Magasin</li>
 
             <li class="nav-item">
-                <a href="{% url 'magasin:plan' %}" class="nav-link {% block active_magasin %}{% endblock %}" id="nav-magasin">
+                <a href="{% url 'magasin:plan' %}" class="nav-link {% block active_magasin %}{% endblock %}" id="nav-magasin"
+                   data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="Plan 2D">
                     <i class="bi bi-grid-3x3-gap"></i>
                     <span>Plan 2D</span>
                 </a>
             </li>
-            <li class="nav-item">
-                <a href="{% url 'magasin:emplacement-liste' %}" class="nav-link" id="nav-emplacements">
-                    <i class="bi bi-map"></i>
-                    <span>Emplacements</span>
-                </a>
-            </li>
 
-            <li class="nav-section-title">Rapports</li>
+
+            <li class="nav-section-title">Analyses & Rapports</li>
 
             <li class="nav-item">
-                <a href="{% url 'dashboard:rapports' %}" class="nav-link" id="nav-rapports">
+                <a href="{% url 'dashboard:rapports' %}" class="nav-link {% block active_rapports %}{% endblock %}" id="nav-rapports"
+                   data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="Rapports">
                     <i class="bi bi-file-earmark-bar-graph"></i>
                     <span>Rapports</span>
                 </a>
@@ -142,19 +159,22 @@
             {% if peut_administrer %}
             <li class="nav-section-title">Administration</li>
             <li class="nav-item">
-                <a href="{% url 'core:utilisateurs-liste' %}" class="nav-link" id="nav-users">
+                <a href="{% url 'core:utilisateurs-liste' %}" class="nav-link" id="nav-users"
+                   data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="Utilisateurs">
                     <i class="bi bi-people"></i>
                     <span>Utilisateurs</span>
                 </a>
             </li>
             <li class="nav-item">
-                <a href="{% url 'core:journal' %}" class="nav-link" id="nav-journal">
+                <a href="{% url 'core:journal' %}" class="nav-link" id="nav-journal"
+                   data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="Journal">
                     <i class="bi bi-journal-text"></i>
                     <span>Journal</span>
                 </a>
             </li>
             <li class="nav-item">
-                <a href="/admin/" class="nav-link" id="nav-admin" target="_blank">
+                <a href="/admin/" class="nav-link" id="nav-admin" target="_blank"
+                   data-bs-toggle="tooltip" data-bs-placement="right" data-bs-title="Admin Django">
                     <i class="bi bi-gear"></i>
                     <span>Admin Django</span>
                     <i class="bi bi-box-arrow-up-right ms-auto small"></i>
@@ -202,11 +222,12 @@
             </nav>
         </div>
         <div class="topbar-right">
-            <!-- Alertes stock -->
+            <!-- Alertes système -->
             {% if nb_alertes_stock > 0 %}
-            <a href="{% url 'produits:matiere-liste' %}?statut_stock=alerte" class="btn btn-sm btn-warning me-2" title="Alertes stock">
-                <i class="bi bi-exclamation-triangle"></i>
-                <span class="d-none d-md-inline">{{ nb_alertes_stock }} alerte{{ nb_alertes_stock|pluralize }}</span>
+            <a href="{% url 'dashboard:alertes' %}" class="btn btn-sm btn-warning me-2 fw-medium shadow-sm" title="Alertes actives">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                <span class="d-none d-md-inline">{{ nb_alertes_stock }} {% trans "alerte" %}{{ nb_alertes_stock|pluralize }}</span>
+                <span class="d-md-none">{{ nb_alertes_stock }}</span>
             </a>
             {% endif %}
 
@@ -287,10 +308,10 @@
     <footer class="page-footer">
         <div class="d-flex justify-content-between align-items-center">
             <span class="text-muted small">
-                &copy; {{ COMPANY_INFO.nom }} — Meknès, Maroc
+                &copy; {{ COMPANY_INFO.nom }}
             </span>
             <span class="text-muted small">
-                StockPro v1.0 | Django 4.2
+                MediCare Industries | Django 4.2
             </span>
         </div>
     </footer>
@@ -306,7 +327,7 @@
 <!-- ============================================================ -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="{% static 'js/stockpro.js' %}"></script>
+<script src="{% static 'js/stockpro.js' %}?v=1.1"></script>
 {% block extra_js %}{% endblock %}
 
 </body>

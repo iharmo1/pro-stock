@@ -1,0 +1,252 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Centre de Rapports{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h4 class="mb-1 fw-bold">Centre de Rapports</h4>
+    <p class="text-muted mb-0 fs-13">Analyses détaillées, statistiques avancées et exports PDF/CSV.</p>
+</div>
+
+<div class="row g-4 mb-5">
+    <!-- Rapport Stock -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100 hover-lift">
+            <div class="card-body p-4 text-center d-flex flex-column">
+                <div class="mb-3">
+                    <div class="avatar-lg bg-primary-subtle text-primary mx-auto rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                        <i class="bi bi-box-seam fs-2"></i>
+                    </div>
+                </div>
+                <h5 class="fw-bold fs-16 mb-2">État du Stock</h5>
+                <p class="text-muted fs-12 mb-3">Niveaux, alertes et valorisation globale.</p>
+                
+                <div class="mb-4">
+                    <span class="badge {% if cnt_ruptures > 0 %}bg-danger{% else %}bg-success{% endif %} rounded-pill fs-11">
+                        {{ cnt_ruptures }} rupture{{ cnt_ruptures|pluralize }}
+                    </span>
+                </div>
+
+                <div class="mt-auto">
+                    <a href="{% url 'dashboard:rapport-stock-detail' %}" class="btn btn-primary btn-sm w-100 rounded-pill">
+                        Ouvrir le rapport
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analyse ABC -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100 hover-lift">
+            <div class="card-body p-4 text-center d-flex flex-column">
+                <div class="mb-3">
+                    <div class="avatar-lg bg-info-subtle text-info mx-auto rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                        <i class="bi bi-sort-alpha-down fs-2"></i>
+                    </div>
+                </div>
+                <h5 class="fw-bold fs-16 mb-2">Analyse ABC</h5>
+                <p class="text-muted fs-12 mb-3">Classification par importance stratégique.</p>
+                
+                <div class="mb-4">
+                    <span class="badge bg-info text-white rounded-pill fs-11">
+                        {{ cnt_abc }} article{{ cnt_abc|pluralize }} classé{{ cnt_abc|pluralize }}
+                    </span>
+                </div>
+
+                <div class="mt-auto">
+                    <a href="{% url 'dashboard:rapport-abc-detail' %}" class="btn btn-info text-white btn-sm w-100 rounded-pill">
+                        Ouvrir le rapport
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mouvements -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100 hover-lift">
+            <div class="card-body p-4 text-center d-flex flex-column">
+                <div class="mb-3">
+                    <div class="avatar-lg bg-success-subtle text-success mx-auto rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                        <i class="bi bi-arrow-left-right fs-2"></i>
+                    </div>
+                </div>
+                <h5 class="fw-bold fs-16 mb-2">Mouvements</h5>
+                <p class="text-muted fs-12 mb-3">Historique complet et analyse des flux.</p>
+                
+                <div class="mb-4">
+                    <span class="badge bg-success rounded-pill fs-11">
+                        {{ cnt_mouvements }} mvt{{ cnt_mouvements|pluralize }} (30j)
+                    </span>
+                </div>
+
+                <div class="mt-auto">
+                    <a href="{% url 'dashboard:rapport-mouvements-detail' %}" class="btn btn-success btn-sm w-100 rounded-pill">
+                        Ouvrir le rapport
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Approvisionnement -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100 hover-lift">
+            <div class="card-body p-4 text-center d-flex flex-column">
+                <div class="mb-3">
+                    <div class="avatar-lg bg-warning-subtle text-warning mx-auto rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                        <i class="bi bi-cart-check fs-2"></i>
+                    </div>
+                </div>
+                <h5 class="fw-bold fs-16 mb-2">Approvisionnement</h5>
+                <p class="text-muted fs-12 mb-3">Bons de commande et suivi livraisons.</p>
+                
+                <div class="mb-4">
+                    <span class="badge bg-warning text-dark rounded-pill fs-11">
+                        {{ cnt_commandes }} commande{{ cnt_commandes|pluralize }} en cours
+                    </span>
+                </div>
+
+                <div class="mt-auto">
+                    <a href="{% url 'dashboard:rapport-appro-detail' %}" class="btn btn-warning text-dark btn-sm w-100 rounded-pill">
+                        Ouvrir le rapport
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fournisseurs -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100 hover-lift">
+            <div class="card-body p-4 text-center d-flex flex-column">
+                <div class="mb-3">
+                    <div class="avatar-lg bg-dark-subtle text-dark mx-auto rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                        <i class="bi bi-truck fs-2"></i>
+                    </div>
+                </div>
+                <h5 class="fw-bold fs-16 mb-2">Fournisseurs</h5>
+                <p class="text-muted fs-12 mb-3">Performance et panel fournisseurs.</p>
+                
+                <div class="mb-4">
+                    <span class="badge bg-dark rounded-pill fs-11">
+                        {{ cnt_fournisseurs }} fournisseur{{ cnt_fournisseurs|pluralize }} actif{{ cnt_fournisseurs|pluralize }}
+                    </span>
+                </div>
+
+                <div class="mt-auto">
+                    <a href="{% url 'dashboard:rapport-fournisseurs-detail' %}" class="btn btn-dark btn-sm w-100 rounded-pill">
+                        Ouvrir le rapport
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MRP -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100 hover-lift">
+            <div class="card-body p-4 text-center d-flex flex-column">
+                <div class="mb-3">
+                    <div class="avatar-lg bg-danger-subtle text-danger mx-auto rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                        <i class="bi bi-cpu fs-2"></i>
+                    </div>
+                </div>
+                <h5 class="fw-bold fs-16 mb-2">Planification MRP</h5>
+                <p class="text-muted fs-12 mb-3">Besoins nets et planification PF.</p>
+                
+                <div class="mb-4">
+                    <span class="badge bg-danger rounded-pill fs-11">
+                        {{ cnt_mrp }} proposition{{ cnt_mrp|pluralize }} MRP
+                    </span>
+                </div>
+
+                <div class="mt-auto">
+                    <a href="{% url 'dashboard:rapport-mrp-detail' %}" class="btn btn-danger btn-sm w-100 rounded-pill">
+                        Ouvrir le rapport
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Magasin -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100 hover-lift">
+            <div class="card-body p-4 text-center d-flex flex-column">
+                <div class="mb-3">
+                    <div class="avatar-lg bg-indigo-subtle text-indigo mx-auto rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                        <i class="bi bi-grid-3x3-gap fs-2"></i>
+                    </div>
+                </div>
+                <h5 class="fw-bold fs-16 mb-2">Magasin & Logistique</h5>
+                <p class="text-muted fs-12 mb-3">Occupation des zones et emplacements.</p>
+                
+                <div class="mb-4">
+                    <span class="badge bg-indigo text-white rounded-pill fs-11">
+                        {{ pct_magasin }}% occupation
+                    </span>
+                </div>
+
+                <div class="mt-auto">
+                    <a href="{% url 'dashboard:rapport-magasin-detail' %}" class="btn btn-indigo text-white btn-sm w-100 rounded-pill">
+                        Ouvrir le rapport
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Produits Finis -->
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100 hover-lift">
+            <div class="card-body p-4 text-center d-flex flex-column">
+                <div class="mb-3">
+                    <div class="avatar-lg bg-secondary-subtle text-secondary mx-auto rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                        <i class="bi bi-package fs-2"></i>
+                    </div>
+                </div>
+                <h5 class="fw-bold fs-16 mb-2">Produits Finis</h5>
+                <p class="text-muted fs-12 mb-3">État du stock fini et disponibilité.</p>
+                
+                <div class="mb-4">
+                    <span class="badge bg-secondary rounded-pill fs-11">
+                        {{ cnt_pf }} référence{{ cnt_pf|pluralize }} PF
+                    </span>
+                </div>
+
+                <div class="mt-auto">
+                    <a href="{% url 'dashboard:rapport-produits-finis-detail' %}" class="btn btn-secondary btn-sm w-100 rounded-pill">
+                        Ouvrir le rapport
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-primary-subtle { background-color: rgba(13, 110, 253, 0.1); }
+    .bg-info-subtle { background-color: rgba(13, 202, 240, 0.1); }
+    .bg-success-subtle { background-color: rgba(25, 135, 84, 0.1); }
+    .bg-warning-subtle { background-color: rgba(255, 193, 7, 0.1); }
+    .bg-danger-subtle { background-color: rgba(220, 53, 69, 0.1); }
+    .bg-dark-subtle { background-color: rgba(33, 37, 41, 0.1); }
+    .bg-secondary-subtle { background-color: rgba(108, 117, 125, 0.1); }
+    .bg-indigo-subtle { background-color: rgba(102, 16, 242, 0.1); }
+    .text-indigo { color: #6610f2; }
+    .btn-indigo { background-color: #6610f2; border-color: #6610f2; }
+    .btn-indigo:hover { background-color: #520dc2; border-color: #520dc2; }
+    
+    .hover-lift {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hover-lift:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
+    }
+    .fs-16 { font-size: 1rem; }
+</style>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Confirmer la suppression{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center pt-5">
+    <div class="col-md-6 col-lg-5">
+        <div class="card border-0 shadow-sm text-center p-4">
+            <h4 class="fw-bold mb-3">Confirmer la suppression</h4>
+            <p class="text-muted mb-4">Supprimer <strong class="text-dark">{{ object }}</strong> ?</p>
+            <form method="post">
+                {% csrf_token %}
+                <a href="{% if object.nomenclature %}{% url 'produits:produit-fini-detail' object.nomenclature.produit_fini_id %}{% else %}{% url 'produits:produit-fini-detail' object.produit_fini_id %}{% endif %}" class="btn btn-light border px-4">Annuler</a>
+                <button type="submit" class="btn btn-danger px-4">Supprimer</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
