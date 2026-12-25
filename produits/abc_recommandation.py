@@ -101,6 +101,10 @@ def _calculer_classe_abc_dynamique(matiere) -> str | None:
     if matiere.classe_abc:
         return matiere.classe_abc
 
+    # Matière pas encore enregistrée : aucun mouvement à analyser
+    if not matiere.pk:
+        return None
+
     # Estimation dynamique locale (utilisée uniquement si classe_abc non persistée)
     valeur = matiere.valeur_consommation_annuelle
     prix   = float(matiere.prix_unitaire)

@@ -16,11 +16,13 @@ from django.views.generic import (
 from django.urls import reverse_lazy
 from django.http import JsonResponse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
 from django.db.models import Q
 
 from .models import Utilisateur, JournalActivite, Notification, ParametreApplication
 from core.mixins import KanbanListMixin, ExportMixin
+from core.utils import lire_date
 from .forms import (
     ConnexionForm,
     ProfilForm,
@@ -64,7 +66,11 @@ class ConnexionView(View):
                         description=f"Connexion de {user.username}",
                         adresse_ip=request.META.get('REMOTE_ADDR'),
                     )
-                    next_url = request.GET.get('next', 'dashboard:index')
+                    next_url = request.GET.get('next', '')
+                    if not url_has_allowed_host_and_scheme(
+                        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+                    ):
+                        next_url = 'dashboard:index'
                     messages.success(request, _(f"Bienvenue, {user.get_full_name() or user.username} !"))
                     return redirect(next_url)
                 else:
@@ -417,11 +423,11 @@ class JournalView(LoginRequiredMixin, UserPassesTestMixin, KanbanListMixin, Expo
         if niveau:
             qs = qs.filter(niveau=niveau)
             
-        date_from = self.request.GET.get('date_from')
+        date_from = lire_date(self.request.GET.get('date_from'))
         if date_from:
             qs = qs.filter(date_action__date__gte=date_from)
             
-        date_to = self.request.GET.get('date_to')
+        date_to = lire_date(self.request.GET.get('date_to'))
         if date_to:
             qs = qs.filter(date_action__date__lte=date_to)
             

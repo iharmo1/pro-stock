@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load humanize %}
+{% load humanize l10n %}
 
 {% block title %}Rapport Magasin{% endblock %}
 {% block active_dashboard %}active{% endblock %}
@@ -107,11 +107,11 @@
                     <td>
                         {% if z.nb_total > 0 %}
                         <div class="progress" style="height: 10px;">
-                            <div class="progress-bar {% if z.nb_occ|divide:z.nb_total|multiply:100 > 90 %}bg-danger{% elif z.nb_occ|divide:z.nb_total|multiply:100 > 70 %}bg-warning{% else %}bg-success{% endif %}" 
+                            <div class="progress-bar {% if z.pct_occupation > 90 %}bg-danger{% elif z.pct_occupation > 70 %}bg-warning{% else %}bg-success{% endif %}" 
                                  role="progressbar" 
-                                 style="width: {{ z.nb_occ|divide:z.nb_total|multiply:100 }}%"></div>
+                                 style="width: {{ z.pct_occupation|unlocalize }}%"></div>
                         </div>
-                        <small class="text-muted fs-11 mt-1 d-block">{{ z.nb_occ|divide:z.nb_total|multiply:100|floatformat:1 }}% occupé</small>
+                        <small class="text-muted fs-11 mt-1 d-block">{{ z.pct_occupation|floatformat:1 }}% occupé</small>
                         {% else %}
                         <span class="text-muted small">Aucun emplacement</span>
                         {% endif %}

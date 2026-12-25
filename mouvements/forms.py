@@ -51,7 +51,8 @@ class MouvementStockForm(forms.ModelForm):
         article = matiere if type_stock == 'MP' else produit_fini
 
         if article and quantite is not None:
-            if quantite <= 0:
+            ajustement = type_mouvement == MouvementStock.TypeMouvement.AJUSTEMENT
+            if quantite <= 0 and not (ajustement and quantite == 0):
                 self.add_error('quantite', "La quantité doit être strictement positive.")
 
             from produits.utils import validate_unit_quantity
@@ -59,7 +60,7 @@ class MouvementStockForm(forms.ModelForm):
             if not ok:
                 self.add_error('quantite', err)
 
-            if type_mouvement == MouvementStock.TypeMouvement.SORTIE:
+            if type_mouvement in (MouvementStock.TypeMouvement.SORTIE, MouvementStock.TypeMouvement.TRANSFERT):
                 if quantite > article.stock_actuel:
                     self.add_error('quantite', f"Stock insuffisant. Stock actuel : {article.stock_actuel}.")
 

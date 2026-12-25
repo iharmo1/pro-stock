@@ -11,11 +11,12 @@ from decimal import Decimal
 
 from core.mixins import KanbanListMixin, ExportMixin
 from core.models import JournalActivite
-from core.utils import log_action
+from core.utils import lire_date, log_action
 
 from .models import BonCommande, PlanMRP, PropositionCommande
 from produits.models import MatierePremiere, Fournisseur, ProduitFini
 from produits.views import UnitValidationMixin
+from .forms import BonCommandeModifierForm
 from .planificateur import lancer_planification
 from .services import ExplosionBesoinsMRP
 import json
@@ -176,11 +177,11 @@ class BonCommandeListeView(LoginRequiredMixin, KanbanListMixin, ExportMixin, Lis
             qs = qs.filter(fournisseur_id=fournisseur_id)
             
         # Filtres de dates
-        date_from = self.request.GET.get("date_from")
+        date_from = lire_date(self.request.GET.get("date_from"))
         if date_from:
             qs = qs.filter(date_creation__date__gte=date_from)
             
-        date_to = self.request.GET.get("date_to")
+        date_to = lire_date(self.request.GET.get("date_to"))
         if date_to:
             qs = qs.filter(date_creation__date__lte=date_to)
             
@@ -222,11 +223,7 @@ class BonCommandeDetailView(LoginRequiredMixin, DetailView):
 class BonCommandeModifierView(LoginRequiredMixin, UnitValidationMixin, UpdateView):
     model         = BonCommande
     template_name = "approvisionnement/commande/form.html"
-    fields        = [
-        "matiere", "fournisseur", "quantite_commandee", "prix_unitaire",
-        "methode_declenchement", "statut",
-        "date_reception_prevue", "date_reception_reelle", "notes"
-    ]
+    form_class    = BonCommandeModifierForm
 
     def form_valid(self, form):
         response = super().form_valid(form)

@@ -18,6 +18,11 @@ SECRET_KEY = config('SECRET_KEY')
 DEBUG = config('DEBUG', default=False, cast=bool)
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=Csv())
 
+# À activer dans .env en production (HTTPS)
+SECURE_SSL_REDIRECT = config('SECURE_SSL_REDIRECT', default=False, cast=bool)
+SESSION_COOKIE_SECURE = config('SESSION_COOKIE_SECURE', default=False, cast=bool)
+CSRF_COOKIE_SECURE = config('CSRF_COOKIE_SECURE', default=False, cast=bool)
+
 # ============================================================
 # APPLICATIONS INSTALLÉES
 # ============================================================
@@ -70,6 +75,7 @@ MIDDLEWARE = [
     # Middleware personnalisé
     'core.middleware.ActivityLogMiddleware',
     'core.middleware.StockAlertMiddleware',
+    'core.middleware.LectureSeuleMiddleware',
 ]
 
 ROOT_URLCONF = 'stockpro.urls'
@@ -221,9 +227,6 @@ CACHES = {
         'BACKEND': 'django.core.cache.backends.redis.RedisCache',
         'LOCATION': config('REDIS_URL', default='redis://127.0.0.1:6379/0'),
         'TIMEOUT': 300,  # 5 minutes
-        'OPTIONS': {
-            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
-        },
     }
 }
 
@@ -246,6 +249,9 @@ INTERNAL_IPS = ['127.0.0.1']
 # ============================================================
 # LOGGING
 # ============================================================
+# Le dossier n'est pas versionné : sans lui, Django refuse de démarrer.
+(BASE_DIR / 'logs').mkdir(exist_ok=True)
+
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,

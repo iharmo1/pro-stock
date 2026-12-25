@@ -239,7 +239,7 @@ def api_plan_data(request):
             "zones": data_zones,
             "delimitations": data_delims,
             "articles_disponibles": data_dispo,
-            "warnings": warnings if 'warnings' in locals() else []
+            "warnings": []
         })
     except Exception as e:
         import traceback

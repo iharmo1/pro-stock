@@ -29,6 +29,20 @@ class BonCommandeForm(forms.ModelForm):
         return cleaned_data
 
 
+class BonCommandeModifierForm(BonCommandeForm):
+    class Meta(BonCommandeForm.Meta):
+        fields = [
+            "matiere", "fournisseur", "quantite_commandee", "prix_unitaire",
+            "methode_declenchement", "statut",
+            "date_reception_prevue", "date_reception_reelle", "notes",
+        ]
+        widgets = {
+            "date_reception_prevue": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+            "date_reception_reelle": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+            "notes": forms.Textarea(attrs={"rows": 3}),
+        }
+
+
 class PlanMRPForm(forms.ModelForm):
     class Meta:
         model  = PlanMRP

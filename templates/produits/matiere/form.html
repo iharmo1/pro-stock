@@ -293,7 +293,7 @@
 {% block extra_js %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const unitsMap = {{ unites_json|safe }};
+    const unitsMap = {{ unites_json|default:"{}"|safe }};
     const unitSelect = document.getElementById('{{ form.unite.id_for_label }}');
     const qtyFields = [
         '{{ form.stock_actuel.id_for_label }}',

@@ -14,6 +14,7 @@ from decimal import Decimal
 from datetime import timedelta
 from django.utils.translation import gettext as _
 
+from core.utils import lire_date
 from produits.models import MatierePremiere, ProduitFini, Fournisseur
 from mouvements.models import MouvementStock
 from approvisionnement.models import BonCommande, PropositionCommande
@@ -394,8 +395,8 @@ class RapportMouvementsView(LoginRequiredMixin, TemplateView):
         ctx = super().get_context_data(**kwargs)
         q = Q()
         
-        start_date = self.request.GET.get("date_debut")
-        end_date = self.request.GET.get("date_fin")
+        start_date = lire_date(self.request.GET.get("date_debut"))
+        end_date = lire_date(self.request.GET.get("date_fin"))
         type_mvt = self.request.GET.get("type_mouvement")
         user_id = self.request.GET.get("utilisateur")
         
@@ -496,14 +497,13 @@ class RapportMagasinView(LoginRequiredMixin, TemplateView):
             nb_total=Count("rayons__emplacements"),
             nb_occ=Count("rayons__emplacements", filter=Q(rayons__emplacements__statut="OCCUPE"))
         )
+        for z in zones:
+            z.pct_occupation = round(z.nb_occ / z.nb_total * 100, 1) if z.nb_total else 0
         ctx["zones"] = zones
         
         import json
         ctx["zone_labels_json"] = json.dumps([z.nom for z in zones])
-        ctx["zone_pct_json"] = json.dumps([
-            round((z.nb_occ / z.nb_total * 100), 1) if z.nb_total > 0 else 0 
-            for z in zones
-        ])
+        ctx["zone_pct_json"] = json.dumps([z.pct_occupation for z in zones])
         
         return ctx
 
@@ -555,7 +555,7 @@ def exporter_rapport(request, type_rapport, format_file):
             writer.writerow(["Date", "Type", "Article", "Quantité", "Opérateur"])
             for m in MouvementStock.objects.all().select_related("matiere", "produit_fini", "operateur"):
                 article = m.matiere.nom if m.matiere else m.produit_fini.nom
-                writer.writerow([m.date_mouvement, m.type_mouvement, article, m.quantite, m.operateur.username])
+                writer.writerow([m.date_mouvement, m.type_mouvement, article, m.quantite, m.operateur.username if m.operateur else "-"])
         
         # ... autres types de rapports CSV ici ...
         else:

@@ -2,7 +2,18 @@
 core/utils.py
 Utilitaires pour l'application StockPro.
 """
+from django.utils.dateparse import parse_date
+
 from .models import JournalActivite
+
+
+def lire_date(valeur):
+    """Convertit un filtre de date AAAA-MM-JJ ; renvoie None s'il est vide ou invalide."""
+    try:
+        return parse_date(valeur or "")
+    except ValueError:
+        return None
+
 
 def log_action(request, action, modele, objet_id=None, description="", niveau=JournalActivite.Niveau.INFO, donnees_avant=None, donnees_apres=None):
     """

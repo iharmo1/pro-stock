@@ -72,15 +72,15 @@ class Utilisateur(AbstractUser):
 
     @property
     def est_admin(self):
-        return self.role == self.Role.ADMIN
+        return self.is_superuser or self.role == self.Role.ADMIN
 
     @property
     def peut_valider(self):
-        return self.role in [self.Role.ADMIN, self.Role.RESPONSABLE_STOCK]
+        return self.is_superuser or self.role in [self.Role.ADMIN, self.Role.RESPONSABLE_STOCK]
 
     @property
     def peut_saisir(self):
-        return self.role in [
+        return self.is_superuser or self.role in [
             self.Role.ADMIN,
             self.Role.RESPONSABLE_STOCK,
             self.Role.MAGASINIER,

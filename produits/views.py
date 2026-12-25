@@ -5,10 +5,12 @@ from django.views import View
 from django.shortcuts import redirect, render, get_object_or_404
 from django.urls import reverse_lazy, reverse
 from django.http import JsonResponse, HttpResponse
-from django.db.models import Q, F, Sum, Case, When, Value, CharField
+from django.db import transaction
+from django.db.models import Model, ProtectedError, Q, F, Sum, Case, When, Value, CharField
 from django.contrib import messages
 from django.utils.translation import gettext_lazy as _
 from django.contrib.auth.decorators import login_required
+from decimal import Decimal
 import csv
 import json
 
@@ -20,12 +22,25 @@ from .forms import (
     MatierePremiereBaseForm,
     MatierePremiereForm,
     MatierePremiereStep1Form,
+    MatierePointCommandeForm,
     get_formulaire_methode,
     FORMULAIRES_PAR_METHODE,
     ProduitFiniForm,
     NomenclatureForm,
     LigneNomenclatureForm,
 )
+
+
+def serialize_data(cleaned_data):
+    """Rend des données de formulaire stockables en session (JSON)."""
+    resultat = {}
+    for champ, valeur in cleaned_data.items():
+        if isinstance(valeur, Model):
+            valeur = valeur.pk
+        elif isinstance(valeur, Decimal):
+            valeur = str(valeur)
+        resultat[champ] = valeur
+    return resultat
 
 
 class UnitValidationMixin:
@@ -211,6 +226,8 @@ class MatiereCreateInfoView(LoginRequiredMixin, View):
         return render(request, self.template_name, ctx)
 
     def post(self, request):
+        if 'methode' not in request.session.get('matiere_creation', {}):
+            return redirect("produits:matiere-choisir-methode")
         form = MatierePremiereStep1Form(request.POST)
         if form.is_valid():
             request.session['matiere_creation']['info'] = serialize_data(form.cleaned_data)
@@ -270,9 +287,14 @@ class MatiereCreateParamsView(LoginRequiredMixin, View):
         return render(request, self.template_name, ctx)
 
     def post(self, request):
+        if 'info' not in request.session.get('matiere_creation', {}):
+            return redirect("produits:matiere-create-info")
         methode = request.session['matiere_creation']['methode']
         form_class = FORMULAIRES_PAR_METHODE.get(methode, MatierePointCommandeForm)
-        form = form_class(request.POST)
+        unite_obj = UnitesMesure.objects.filter(
+            pk=request.session['matiere_creation']['info'].get('unite')
+        ).first()
+        form = form_class(request.POST, unite=unite_obj)
         
         if form.is_valid():
             try:
@@ -463,6 +485,26 @@ class ProduitFiniModifierView(LoginRequiredMixin, UnitValidationMixin, UpdateVie
         return response
 
 
+def supprimer_ou_desactiver(request, obj, success_url):
+    """
+    Supprime un article, ou le désactive s'il est référencé par des mouvements
+    de stock ou des bons de commande (historique à conserver).
+    """
+    pk, modele = obj.pk, obj._meta.object_name
+    try:
+        obj.delete()
+    except ProtectedError:
+        obj.actif = False
+        obj.save(update_fields=['actif'])
+        description = f"Désactivation de {obj.nom} (historique existant)"
+        messages.warning(request, f"« {obj.nom} » a été désactivé car il possède un historique.")
+    else:
+        description = f"Suppression de {obj.nom}"
+        messages.success(request, f"« {obj.nom} » supprimé.")
+    log_action(request, JournalActivite.TypeAction.SUPPRESSION, modele, pk, description)
+    return redirect(success_url)
+
+
 class ProduitFiniSupprimerView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     model         = ProduitFini
     template_name = "produits/produit_fini/confirm_delete.html"
@@ -471,31 +513,8 @@ class ProduitFiniSupprimerView(LoginRequiredMixin, UserPassesTestMixin, DeleteVi
     def test_func(self):
         return self.request.user.est_admin
 
-    def delete(self, request, *args, **kwargs):
-        # Désactivation au lieu de suppression physique si mouvements existants
-        obj = self.get_object()
-        if obj.mouvements.exists():
-            obj.actif = False
-            obj.save()
-            log_action(
-                request,
-                JournalActivite.TypeAction.SUPPRESSION,
-                'ProduitFini',
-                obj.pk,
-                f"Désactivation du produit fini {obj.nom} (mouvements existants)"
-            )
-            messages.warning(request, _("Le produit a été désactivé car il possède des mouvements de stock."))
-            return redirect(self.success_url)
-        
-        log_action(
-            request,
-            JournalActivite.TypeAction.SUPPRESSION,
-            'ProduitFini',
-            obj.pk,
-            f"Suppression physique du produit fini {obj.nom}"
-        )
-        messages.success(request, _("Produit fini supprimé."))
-        return super().delete(request, *args, **kwargs)
+    def form_valid(self, form):
+        return supprimer_ou_desactiver(self.request, self.object, self.success_url)
 
 
 @login_required
@@ -562,13 +581,14 @@ class NomenclatureModifierView(LoginRequiredMixin, UpdateView):
 
 class NomenclatureSupprimerView(LoginRequiredMixin, DeleteView):
     model = Nomenclature
+    template_name = "produits/nomenclature/confirm_delete.html"
 
     def get_success_url(self):
         return reverse("produits:produit-fini-detail", kwargs={"pk": self.object.produit_fini.pk})
 
-    def delete(self, request, *args, **kwargs):
-        messages.success(request, _("Nomenclature supprimée."))
-        return super().delete(request, *args, **kwargs)
+    def form_valid(self, form):
+        messages.success(self.request, _("Nomenclature supprimée."))
+        return super().form_valid(form)
 
 
 class LigneNomenclatureAjouterView(LoginRequiredMixin, CreateView):
@@ -611,13 +631,14 @@ class LigneNomenclatureModifierView(LoginRequiredMixin, UpdateView):
 
 class LigneNomenclatureSupprimerView(LoginRequiredMixin, DeleteView):
     model = LigneNomenclature
+    template_name = "produits/nomenclature/confirm_delete.html"
 
     def get_success_url(self):
         return reverse("produits:produit-fini-detail", kwargs={"pk": self.object.nomenclature.produit_fini.pk})
 
-    def delete(self, request, *args, **kwargs):
-        messages.success(request, _("Composant supprimé de la nomenclature."))
-        return super().delete(request, *args, **kwargs)
+    def form_valid(self, form):
+        messages.success(self.request, _("Composant supprimé de la nomenclature."))
+        return super().form_valid(form)
 
 
 # ============================================================
@@ -901,9 +922,9 @@ class UniteListeView(LoginRequiredMixin, ListView):
 # API JSON — recherche autocomplete
 # ============================================================
 
+@login_required
 def matiere_search_api(request):
     """Recherche rapide pour Select2 / autocomplete."""
-    from django.contrib.auth.decorators import login_required
     q = request.GET.get("q", "")
     matieres = MatierePremiere.objects.filter(
         Q(reference__icontains=q) | Q(nom__icontains=q),
@@ -938,12 +959,4 @@ class MatiereSuppressionView(LoginRequiredMixin, UserPassesTestMixin, DeleteView
         return self.request.user.est_admin
 
     def form_valid(self, form):
-        log_action(
-            self.request,
-            JournalActivite.TypeAction.SUPPRESSION,
-            'MatierePremiere',
-            self.object.pk,
-            f"Suppression de la matière {self.object.nom}"
-        )
-        messages.success(self.request, f"Matière « {self.object.nom} » supprimée.")
-        return super().form_valid(form)
+        return supprimer_ou_desactiver(self.request, self.object, self.success_url)

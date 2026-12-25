@@ -5,6 +5,7 @@ MediCare Industries
 """
 import math
 from decimal import Decimal
+from django.db.models import Sum
 from django.utils import timezone
 
 from produits.models import MatierePremiere
@@ -59,11 +60,11 @@ class PlanificateurService:
                 elif methode == MatierePremiere.MethodeApprovisionnement.REAPPRO_FIXE:
                     dernier_bc = BonCommande.objects.filter(
                         matiere=m, 
-                        statut__in=[BonCommande.Statut.VALIDEE, BonCommande.Statut.ENVOYE, BonCommande.Statut.CONFIRME]
+                        statut__in=[BonCommande.Statut.ENVOYE, BonCommande.Statut.CONFIRME, BonCommande.Statut.RECU]
                     ).order_by('-date_creation').first()
                     
-                    if dernier_bc and m.periode_reapprovisionnement:
-                        date_prochaine = dernier_bc.date_creation.date() + datetime.timedelta(days=m.periode_reapprovisionnement)
+                    if dernier_bc and m.periode_reappro_jours:
+                        date_prochaine = dernier_bc.date_creation.date() + datetime.timedelta(days=m.periode_reappro_jours)
                         if aujourd_hui < date_prochaine:
                             continue
                     
@@ -76,8 +77,8 @@ class PlanificateurService:
                     # Déduire les commandes en cours ?
                     cmd_en_cours = BonCommande.objects.filter(
                         matiere=m, 
-                        statut__in=[BonCommande.Statut.VALIDEE, BonCommande.Statut.ENVOYE, BonCommande.Statut.CONFIRME]
-                    ).aggregate(total=models.Sum('quantite_commandee'))['total'] or 0
+                        statut__in=[BonCommande.Statut.ENVOYE, BonCommande.Statut.CONFIRME]
+                    ).aggregate(total=Sum('quantite_commandee'))['total'] or 0
                     
                     qte_proposee -= Decimal(str(cmd_en_cours))
                     

@@ -9,14 +9,14 @@ from django.contrib.auth.decorators import login_required
 from django.views.generic import ListView, CreateView
 from django.urls import reverse_lazy
 from django.contrib import messages
-from django.db.models import Q, Sum, F
+from django.db.models import Q, F
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 from django.shortcuts import render
 
 from core.mixins import KanbanListMixin, ExportMixin
 from core.models import JournalActivite
-from core.utils import log_action
+from core.utils import lire_date, log_action
 from .models import MouvementStock
 from produits.models import MatierePremiere, ProduitFini
 from produits.views import UnitValidationMixin
@@ -38,7 +38,7 @@ class MouvementListeView(LoginRequiredMixin, KanbanListMixin, ExportMixin, ListV
         """Surcharge pour gérer l'affichage de l'article (Matière ou Produit Fini)."""
         rows = []
         for obj in queryset:
-            article = obj.matiere.nom if obj.type_stock == 'MATIERE' and obj.matiere else ""
+            article = obj.matiere.nom if obj.matiere else ""
             if not article and obj.produit_fini:
                 article = obj.produit_fini.nom
                 
@@ -74,11 +74,11 @@ class MouvementListeView(LoginRequiredMixin, KanbanListMixin, ExportMixin, ListV
         if type_mvt:
             qs = qs.filter(type_mouvement=type_mvt)
 
-        date_debut = self.request.GET.get("date_debut")
+        date_debut = lire_date(self.request.GET.get("date_debut"))
         if date_debut:
             qs = qs.filter(date_mouvement__date__gte=date_debut)
 
-        date_fin = self.request.GET.get("date_fin")
+        date_fin = lire_date(self.request.GET.get("date_fin"))
         if date_fin:
             qs = qs.filter(date_mouvement__date__lte=date_fin)
             
@@ -184,13 +184,11 @@ class EtatStockView(LoginRequiredMixin, ExportMixin, ListView):
     export_headers = ['Référence', 'Désignation', 'Stock Actuel', 'Unité', 'Stock Min', 'Stock Max', 'Valeur (DH)']
 
     def get_queryset(self):
-        from django.db.models.functions import Coalesce
-        from decimal import Decimal
         qs = MatierePremiere.objects.filter(actif=True).select_related('unite').annotate(
-            calc_entrees=Coalesce(Sum('mouvements__quantite', filter=Q(mouvements__type_mouvement='ENTREE')), Decimal('0')),
-            calc_sorties=Coalesce(Sum('mouvements__quantite', filter=Q(mouvements__type_mouvement='SORTIE')), Decimal('0')),
-            stock_recalc=F('calc_entrees') - F('calc_sorties'),
-            valeur_recalc=F('stock_recalc') * F('prix_unitaire')
+            # stock_actuel est tenu à jour par MouvementStock.save() et inclut
+            # le stock initial, les ajustements et les transferts.
+            stock_recalc=F('stock_actuel'),
+            valeur_recalc=F('stock_actuel') * F('prix_unitaire')
         )
         
         q = self.request.GET.get('q')
@@ -261,31 +259,19 @@ def api_etat_stock(request):
     Endpoint JSON pour alimenter les graphiques du dashboard (Personne 4).
     URL: /mouvements/api/etat/
     """
-    matieres = MatierePremiere.objects.all().order_by("nom")
-    data = []
+    matieres = MatierePremiere.objects.select_related("unite").order_by("nom")
+    data = [
+        {
+            "id": m.id,
+            "nom": m.nom,
+            "reference": m.reference,
+            "unite": str(m.unite),
+            "stock_actuel": float(m.stock_actuel),
+            "stock_min": float(m.stock_minimum),
+            "stock_max": float(m.stock_maximum),
+            "alerte": m.stock_actuel <= m.stock_minimum,
+        }
+        for m in matieres
+    ]
 
-    for matiere in matieres:
-        entrees = MouvementStock.objects.filter(
-            matiere=matiere,
-            type_mouvement=MouvementStock.TypeMouvement.ENTREE
-        ).aggregate(total=Sum("quantite"))["total"] or 0
-
-        sorties = MouvementStock.objects.filter(
-            matiere=matiere,
-            type_mouvement=MouvementStock.TypeMouvement.SORTIE
-        ).aggregate(total=Sum("quantite"))["total"] or 0
-
-        stock_actuel = float(entrees - sorties)
-
-        data.append({
-            "id": matiere.id,
-            "nom": matiere.nom,
-            "reference": matiere.reference,
-            "unite": str(matiere.unite) if hasattr(matiere, 'unite') else "",
-            "stock_actuel": stock_actuel,
-            "stock_min": float(matiere.stock_min) if hasattr(matiere, 'stock_min') and matiere.stock_min else 0,
-            "stock_max": float(matiere.stock_max) if hasattr(matiere, 'stock_max') and matiere.stock_max else 0,
-            "alerte": stock_actuel <= float(matiere.stock_min) if hasattr(matiere, 'stock_min') and matiere.stock_min else False,
-        })
-
-    return JsonResponse({"status": "ok", "stock": data}, safe=False)
+    return JsonResponse({"status": "ok", "stock": data})

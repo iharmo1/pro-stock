@@ -131,33 +131,35 @@ class MouvementStock(models.Model):
         Garantit que le stock de l'article est mis à jour atomiquement
         lors de la création d'un nouveau mouvement.
         """
+        from django.core.exceptions import ValidationError
         from django.db import transaction
-        
-        # On ne traite la mise à jour automatique que pour les nouveaux mouvements
-        is_new = self.pk is None
-        
-        if is_new:
-            with transaction.atomic():
-                article = self.matiere or self.produit_fini
-                if article:
-                    # Capture du stock actuel
-                    self.quantite_avant = article.stock_actuel
-                    
-                    # Calcul de l'après selon le type
-                    if self.type_mouvement == self.TypeMouvement.ENTREE:
-                        self.quantite_apres = self.quantite_avant + self.quantite
-                    elif self.type_mouvement == self.TypeMouvement.SORTIE:
-                        self.quantite_apres = self.quantite_avant - self.quantite
-                    elif self.type_mouvement == self.TypeMouvement.AJUSTEMENT:
-                        # AJUSTEMENT : la quantité saisie devient le nouveau stock
-                        self.quantite_apres = self.quantite
-                    elif self.type_mouvement == self.TypeMouvement.TRANSFERT:
-                        # Pour un transfert, on considère ici la sortie du stock source
-                        # (La logique de réception sur destination peut être gérée ailleurs)
-                        self.quantite_apres = self.quantite_avant - self.quantite
-                    
-                    # Mise à jour réelle du modèle d'article
-                    article.stock_actuel = self.quantite_apres
-                    article.save(update_fields=['stock_actuel'])
-        
-        super().save(*args, **kwargs)
+
+        # Le stock n'est mis à jour que pour les nouveaux mouvements
+        article = self.matiere or self.produit_fini
+        if self.pk is not None or article is None:
+            return super().save(*args, **kwargs)
+
+        # Stock et mouvement sont enregistrés ensemble ou pas du tout. La ligne est
+        # verrouillée pour que deux saisies simultanées ne s'écrasent pas.
+        with transaction.atomic():
+            verrouille = type(article).objects.select_for_update().get(pk=article.pk)
+            self.quantite_avant = verrouille.stock_actuel
+
+            if self.type_mouvement == self.TypeMouvement.ENTREE:
+                self.quantite_apres = self.quantite_avant + self.quantite
+            elif self.type_mouvement == self.TypeMouvement.AJUSTEMENT:
+                # AJUSTEMENT : la quantité saisie devient le nouveau stock
+                self.quantite_apres = self.quantite
+            else:
+                # SORTIE, et TRANSFERT considéré comme une sortie du stock source
+                self.quantite_apres = self.quantite_avant - self.quantite
+
+            if self.quantite_apres < 0:
+                raise ValidationError(
+                    f"Stock insuffisant. Stock actuel : {self.quantite_avant}."
+                )
+
+            verrouille.stock_actuel = self.quantite_apres
+            verrouille.save(update_fields=['stock_actuel'])
+            article.stock_actuel = self.quantite_apres
+            super().save(*args, **kwargs)

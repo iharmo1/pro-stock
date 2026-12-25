@@ -230,7 +230,7 @@
 {% block extra_js %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const unitsMap = {{ unites_json|safe }};
+    const unitsMap = {{ unites_json|default:"{}"|safe }};
     const unitId = "{% if object %}{{ object.unite.id }}{% else %}{{ unite_obj.id }}{% endif %}";
     
     if (unitId && unitsMap[unitId] === false) {

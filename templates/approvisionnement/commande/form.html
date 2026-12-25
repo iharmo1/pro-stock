@@ -1,0 +1,6 @@
+{% extends "components/form_page.html" %}
+
+{% block title %}Modifier le bon {{ object.reference }}{% endblock %}
+{% block active_appro %}active{% endblock %}
+{% block form_titre %}Modifier le bon {{ object.reference }}{% endblock %}
+{% block form_retour %}{% url 'approvisionnement:commande-detail' object.pk %}{% endblock %}
